@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">空時計</string>
+    <string name="dashboard_settings">設定</string>
+    <string name="dashboard_default_region">東京</string>
+    <string name="dashboard_refresh">天気を更新</string>
+    <string name="dashboard_refresh_queued">天気の更新を予約しました</string>
+    <string name="dashboard_weather_loading">天気を取得しています…</string>
+    <string name="dashboard_weather_error">天気を取得できませんでした。接続を確認して更新してください。</string>
+    <string name="dashboard_weather_cached">更新できませんでした。保存済みの天気を表示しています。</string>
+    <string name="dashboard_weather_empty">天気情報を待っています</string>
+    <string name="dashboard_temperature">%1$s°</string>
+    <string name="dashboard_temperature_accessible">気温 %1$s%2$s</string>
+    <string name="dashboard_high">最高</string>
+    <string name="dashboard_low">最低</string>
+    <string name="dashboard_rain">降水確率</string>
+    <string name="dashboard_updated">更新 %1$s</string>
+    <string name="dashboard_demo">デモ</string>
+    <string name="dashboard_unit_celsius" translatable="false">℃</string>
+    <string name="dashboard_unit_fahrenheit" translatable="false">℉</string>
+    <string name="dashboard_unavailable" translatable="false">—</string>
+    <string name="dashboard_weather_source" translatable="false">Open-Meteo</string>
+    <string name="dashboard_percentage" translatable="false">%1$s%%</string>
+    <string name="clock_locale_tag">ja-JP</string>
+    <string name="clock_date_pattern">M月d日 EEEE</string>
+</resources>

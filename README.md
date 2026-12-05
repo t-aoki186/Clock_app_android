@@ -1,0 +1,99 @@
+# 空時計
+
+Android 5.0（API 21）以上のスマートフォン・タブレット向けの時計です。時計は端末時刻で動き、設定した地域の天気と昼夜に合わせて背景が変わります。日本語を標準とし、画面の文言と日付書式は Android リソースで管理します。
+
+## 技術スタック
+
+- ネイティブ Android、Java 11、Android 標準 Views と Canvas。実行時の外部ライブラリはありません。
+- `minSdk 21`、`targetSdk 35`、`compileSdk 37`。Gradle 9.3.1、Android Gradle Plugin 9.1.1。現行 Flutter は API 24 以上をサポートし、現行 Compose も API 21 を対象外としているため、API 21 で動くネイティブ構成を選びました。[Flutter の対応表](https://docs.flutter.dev/reference/supported-platforms)・[Compose の最低 API 変更](https://developer.android.com/blog/posts/now-in-android-121)・[AGP 9.1.1 の互換性](https://developer.android.com/build/releases/agp-9-1-0-release-notes)
+- Material 3 Expressive の大きな表示書体、色、非対称なシェイプ、モーション、グループ化された設定を API 21 で使える Views で表現しています。[Material Design 3](https://m3.material.io/)
+- アプリ内のアイコンには Google の Material Icons Round を採用し、API 21 で使える VectorDrawable として同梱しています。アイコンのライセンスは Apache License 2.0 です。[Material Icons ガイド](https://developers.google.com/fonts/docs/material_icons)・[配布元](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7)
+- `SharedPreferences` に設定と天気キャッシュを保存します。画像はアプリ専用の `files/backgrounds/` に保存します。時計の IANA タイムゾーンおよび夏時間の規則には Android のタイムゾーンデータを使用します。
+
+## ディレクトリ構成
+
+```text
+app/
+  build.gradle
+  src/main/
+    AndroidManifest.xml
+    java/jp/soradokei/clock/
+      MainActivity.java、Dashboard*.java       画面構成・ライフサイクル
+      ClockPanel.java、ClockFormats.java       時計表示・時刻書式
+      WeatherPanel.java、WeatherSnapshot.java  天気表示・昼夜判定
+      WeatherRepository.java、WeatherCache.java  更新制御・地域別キャッシュ
+      WeatherClient.java、WeatherHttp.java、WeatherTls.java、WeatherGeocoding.java  予報・通信・地域検索
+      Background*.java                       背景・描画・画像保存
+      Settings*.java、LocationRegionHelper.java  設定・永続化・位置情報
+    res/                                      日本語の文言・アイコン・証明書
+  src/androidTest/                            計装テスト・起動確認
+gradle/wrapper/                               Gradle の固定バージョン
+tests/                                        JDK だけで実行する時計テスト
+```
+
+## 開発環境とビルド
+
+1. Android SDK Platform 37.0 に対応する Android Studio をインストールします。SDK Manager で Android SDK Platform 37.0、Android SDK Build-Tools 36.0.0、Android SDK Platform-Tools を導入します。
+2. JDK 17 以上を Gradle の JDK として選び、Android Studio でこのディレクトリを開きます。ターミナルから使う場合は `JAVA_HOME` を設定し、SDK の場所を `ANDROID_HOME` またはプロジェクト直下の `local.properties` で指定します。初回の Gradle とプラグインの取得にはネットワーク接続が必要です。
+
+   Windows で `local.properties` を使う場合は、`gradlew.bat` と同じディレクトリでファイルを作成するか、既存の `sdk.dir` 行を更新します。SDK Manager の **Android SDK Location** に表示されたパスを `/` 区切りで記入し、ドライブ名の `:` は `\:` と書きます。このファイルは端末ごとの設定で、Git の管理対象外です。
+
+   ```properties
+   sdk.dir=C\:/Users/your-name/AppData/Local/Android/Sdk
+   ```
+
+3. Windows では PowerShell から次を実行します。macOS・Linux では `./gradlew` を使います。
+
+```powershell
+.\gradlew.bat :app:assembleDebug :app:lintDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+配布向け APK は `:app:assembleRelease` で生成でき、既定では `app/build/outputs/apk/release/app-release-unsigned.apk` になります。端末への配布時は Android Studio の **Generate Signed Bundle / APK** または `apksigner` で自分の鍵を使って署名してください。[Android アプリへの署名](https://developer.android.com/studio/publish/app-signing)
+
+## 天気 API とデータの扱い
+
+- Forecast API は `api.open-meteo.com/v1/forecast` へ HTTPS GET を送信します。現在の気温と WMO 天気コード、時間ごとの降水確率、日ごとの最高・最低気温と日の出・日の入りを取得します。降水確率は取得した現在値を含む時間帯の値です。気温は摂氏で保存し、華氏を選ぶと表示時に変換します。更新時刻は取得に成功した時点を対象地域の現地時刻で表示します。[Forecast API](https://open-meteo.com/en/docs)
+- Geocoding API は `geocoding-api.open-meteo.com/v1/search` に設定画面で入力された地域名を送信します。位置情報で設定する場合はユーザーが操作したときに位置を取得し、小数第2位に丸めた緯度経度で天気を取得します。手動での地域検索は位置情報の許可なしで使えます。[Geocoding API](https://open-meteo.com/en/docs/geocoding-api)・[GeoNames](https://www.geonames.org/)
+- 既定は東京、30分間隔です。15・30・60・120・180分から選択できます。取得処理は一度に1回で、同じ地域の手動再取得は前回の試行から最低1分空けます。429 応答ではサーバー指定の待ち時間を考慮します。自動更新はアプリが前面にいる間に行い、失敗時は同じ地域の最後の成功データを表示します。
+- キー不要の無料エンドポイントは非商用利用向けです。公開時に広告・サブスクリプションなどの商用利用をする場合は、商用プランの契約または自前の配信元が必要です。無料利用の上限は1分あたり600、1時間あたり5,000、1日あたり10,000、月あたり300,000リクエストです。天気データは CC BY 4.0 で、アプリに出典を表示しています。[利用規約](https://open-meteo.com/en/terms)・[利用プラン](https://open-meteo.com/en/pricing)・[データライセンス](https://open-meteo.com/en/license)
+- API 21〜25 では、Open-Meteo の予報・地域検索の2ホストに限り TLS 1.2 を有効にし、OS の信頼ストアまたは同梱した ISRG Root X1・X2 で証明書チェーンを検証します。ホスト名の検証も行います。API 26 以上では OS 標準の HTTPS 設定を使用します。[ISRG の証明書](https://letsencrypt.org/certificates/)・[Android の TLS 対応](https://developer.android.com/reference/javax/net/ssl/SSLSocket)
+- 接続に失敗した場合、`adb logcat -d -s WeatherHttp:W` で DNS、タイムアウト、TLS、証明書の有効期間などの分類を確認できます。ログに緯度・経度や検索語は含まれません。
+
+## 背景の変更と追加
+
+- 設定の「背景」から端末内の画像を選択し、プレビューできます。背景は天気・昼夜に一致する個別画像、共通画像、内蔵グラデーションの順に選ばれます。自動切り替えを無効にした場合は共通画像か固定背景を使用します。天気アニメーションの設定は画像の指定と独立しています。
+- 画像は最大64 MiBの入力を受け付け、最長辺を約1,920ピクセル以下に縮小して保存します。表示は中央を基準にトリミングします。元画像を選べる形式は OS と端末の画像デコーダーが対応する形式です。
+- 内蔵背景を変えるには `BackgroundPalette.java` の昼夜別カラーを編集します。天気種別を追加する場合は `WeatherKind.java` で WMO コードに対応付け、`BackgroundPalette.java` と `BackgroundEffects.java` に配色と描画を追加します。`WeatherPanel.java` のアイコンの割り当て、`weather_strings.xml` の文言、背景・天気のテストも更新します。
+- 描画順はグラデーション／画像、天気エフェクト、コントラスト用オーバーレイ、時計・天気、操作 UI です。時計の更新とエフェクトの描画を分け、エフェクトは Android 6.0 以下では最大24 fps、その他では最大30 fps に抑えます。
+
+## モックとテスト
+
+デバッグ APK は ADB の Intent extra で天気を固定できます。以下は雪の夜と固定時刻で起動する例です。`mock_weather` は `CLEAR`, `CLOUD`, `RAIN`, `SNOW`, `FOG`, `THUNDER`, `UNKNOWN`、`mock_day` は `true` または `false` です。`mock_time` は UNIX 時刻のミリ秒で、省略時は時計が通常どおり動きます。extra を付けずに起動すると通常の天気取得に戻ります。リリース APK ではこれらの extra は無効です。
+
+```powershell
+adb shell am start -S -n jp.soradokei.clock/.MainActivity --es mock_weather SNOW --ez mock_day false --el mock_time 1767533645000
+```
+
+```powershell
+.\gradlew.bat :app:assembleDebugAndroidTest
+adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w jp.soradokei.clock.test/jp.soradokei.clock.ClockInstrumentation
+```
+
+計装テストは14種類の背景、画像の優先順位・永続化・リセット、天気 JSON と地域別キャッシュ、設定、デバッグ起動と画面遷移を確認します。時計の書式・夏時間・更新境界は JDK 単体でもテストできます。
+
+接続互換性を確認する場合は、同じ計装テストを `adb shell am instrument -w -e live_weather true jp.soradokei.clock.test/jp.soradokei.clock.ClockInstrumentation` で実行します。このオプションでは Open-Meteo の予報と地域検索の実際の HTTPS 応答も確認します。
+
+```powershell
+New-Item -ItemType Directory -Force build/host-tests
+javac --release 11 -encoding UTF-8 -d build/host-tests app/src/main/java/jp/soradokei/clock/ClockFormats.java tests/ClockFormatsChecks.java
+java -cp build/host-tests jp.soradokei.clock.ClockFormatsChecks
+```
+
+## 既知の制限
+
+- 日の出・日の入りが利用できない日は現地時刻の6時から18時を日中とします。現在地の設定時は予報が返るまで端末のタイムゾーンを使い、地域情報にタイムゾーンが含まれない場合は経度から近似します。時計設定の IANA データは端末 OS の更新状況に依存します。
+- 位置情報は端末や設定によって取得に失敗する場合があります。Android 5.x の権限モデルではインストール時に権限が表示されます。アプリはユーザーが「現在地を使う」を選んだときだけ位置情報を読み取ります。
+- ナビゲーションバーを隠しても、Android システムの操作で一時的に再表示されます。システム追従テーマは OS のナイトモードに従います。ナイトモードが提供されない端末でもライト・ダークを手動で選べます。
+- 長時間の画面点灯は電力を消費します。焼き付き対策は時計・天気の表示位置を少しずつ動かします。

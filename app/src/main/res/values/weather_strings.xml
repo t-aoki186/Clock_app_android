@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_clear">晴れ</string>
+    <string name="weather_mostly_clear">おおむね晴れ</string>
+    <string name="weather_cloud">曇り</string>
+    <string name="weather_partly_cloudy">晴れ時々曇り</string>
+    <string name="weather_rain">雨</string>
+    <string name="weather_drizzle">霧雨</string>
+    <string name="weather_freezing_rain">着氷性の雨</string>
+    <string name="weather_showers">にわか雨</string>
+    <string name="weather_snow">雪</string>
+    <string name="weather_snow_showers">にわか雪</string>
+    <string name="weather_fog">霧</string>
+    <string name="weather_freezing_fog">着氷性の霧</string>
+    <string name="weather_thunder">雷雨</string>
+    <string name="weather_thunder_hail">ひょうを伴う雷雨</string>
+    <string name="weather_unknown">不明</string>
+</resources>

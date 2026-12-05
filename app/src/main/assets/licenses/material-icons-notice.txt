@@ -1,0 +1,22 @@
+Material Icons Round by Google
+Licensed under the Apache License, Version 2.0.
+See material-icons-apache-2.0.txt for the full license.
+
+Source: https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7
+The following SVG files were converted to Android VectorDrawable resources.
+Path syntax was normalized for Android compatibility without changing geometry.
+Color is set by the application.
+src/action/schedule/materialiconsround/24px.svg
+src/navigation/refresh/materialiconsround/24px.svg
+src/action/settings/materialiconsround/24px.svg
+src/maps/place/materialiconsround/24px.svg
+src/navigation/arrow_back/materialiconsround/24px.svg
+src/navigation/chevron_right/materialiconsround/24px.svg
+src/image/wb_sunny/materialiconsround/24px.svg
+src/device/dark_mode/materialiconsround/24px.svg
+src/file/cloud/materialiconsround/24px.svg
+src/places/umbrella/materialiconsround/24px.svg
+src/places/ac_unit/materialiconsround/24px.svg
+src/image/dehaze/materialiconsround/24px.svg
+src/social/thunderstorm/materialiconsround/24px.svg
+src/action/help_outline/materialiconsround/24px.svg

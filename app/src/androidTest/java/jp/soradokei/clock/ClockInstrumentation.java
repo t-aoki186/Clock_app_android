@@ -1,0 +1,112 @@
+package jp.soradokei.clock;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.util.Locale;
+import java.util.concurrent.atomic.AtomicReference;
+
+public final class ClockInstrumentation extends Instrumentation {
+    private boolean liveWeather;
+
+    @Override public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        liveWeather = arguments != null && "true".equals(arguments.getString("live_weather"));
+        start();
+    }
+
+    @Override public void onStart() {
+        Bundle report = new Bundle();
+        try {
+            Context context = getTargetContext();
+            WeatherChecks.run(context);
+            WeatherTlsChecks.run();
+            BackgroundChecks.run(this, context);
+            SettingsChecks.run(context);
+            verifyDashboard(context);
+            if (liveWeather) verifyLiveWeather(context);
+            report.putString("stream", "\nPASS: weather, backgrounds, settings, dashboard navigation\n"
+                    + (liveWeather ? "PASS: live Open-Meteo forecast and geocoding HTTPS\n" : ""));
+            finish(Activity.RESULT_OK, report);
+        } catch (Throwable failure) {
+            StringWriter trace = new StringWriter();
+            failure.printStackTrace(new PrintWriter(trace));
+            report.putString("stream", "\nFAIL\n" + trace);
+            finish(Activity.RESULT_CANCELED, report);
+        }
+    }
+
+    private static void verifyLiveWeather(Context context) throws Exception {
+        WeatherHttp transport = new WeatherHttp(context);
+        String json = new WeatherClient(transport).fetch(Region.DEFAULT);
+        WeatherSnapshot forecast = WeatherClient.parse(json, Region.DEFAULT, System.currentTimeMillis());
+        require(!Double.isNaN(forecast.temperatureC), "live forecast must contain a current temperature");
+        require(!new WeatherGeocoding(transport).search("東京", "ja").isEmpty(),
+                "live geocoding must return a region for 東京");
+    }
+
+    private void verifyDashboard(Context context) throws Throwable {
+        long time = 1_767_533_645_000L;
+        Intent intent = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("mock_weather", "SNOW").putExtra("mock_day", false).putExtra("mock_time", time);
+        Activity activity = startActivitySync(intent);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        runOnMainSync(() -> {
+            try {
+                View decor = activity.getWindow().getDecorView();
+                SettingsStore settings = new SettingsStore(context);
+                ClockFormats clock = new ClockFormats(Locale.JAPAN, activity.getString(R.string.clock_date_pattern),
+                        settings.clockZone(), settings.use24Hour());
+                require(textVisible(decor, clock.time(time)), "mock time should be displayed");
+                require(textVisible(decor, activity.getString(WeatherKind.SNOW.labelRes())), "mock snow should be displayed");
+                require(textVisible(decor, activity.getString(R.string.dashboard_demo)), "mock badge should be displayed");
+                View settingsButton = findContentDescription(decor, activity.getString(R.string.dashboard_settings));
+                require(settingsButton != null && settingsButton.performClick(), "settings button should be actionable");
+                require(!textVisible(decor, clock.time(time)), "dashboard should be hidden during settings");
+                activity.onBackPressed();
+                require(textVisible(decor, clock.time(time)), "back should restore the dashboard");
+            } catch (Throwable error) {
+                failure.set(error);
+            } finally {
+                activity.finish();
+            }
+        });
+        if (failure.get() != null) throw failure.get();
+    }
+
+    private static boolean textVisible(View view, String text) {
+        if (view.getVisibility() != View.VISIBLE) return false;
+        if (view instanceof TextView && text.contentEquals(((TextView) view).getText())) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (textVisible(group.getChildAt(i), text)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static View findContentDescription(View view, String label) {
+        if (label.contentEquals(view.getContentDescription() == null ? "" : view.getContentDescription())) return view;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findContentDescription(group.getChildAt(i), label);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void require(boolean valid, String detail) {
+        if (!valid) throw new AssertionError(detail);
+    }
+}
