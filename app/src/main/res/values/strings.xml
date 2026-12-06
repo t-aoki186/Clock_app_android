@@ -9,7 +9,7 @@
     <string name="dashboard_weather_error">天気を取得できませんでした。接続を確認して更新してください。</string>
     <string name="dashboard_weather_cached">更新できませんでした。保存済みの天気を表示しています。</string>
     <string name="dashboard_weather_empty">天気情報を待っています</string>
-    <string name="dashboard_temperature">%1$s°</string>
+    <string name="dashboard_feels_like">体感 %1$s</string>
     <string name="dashboard_temperature_accessible">気温 %1$s%2$s</string>
     <string name="dashboard_high">最高</string>
     <string name="dashboard_low">最低</string>

@@ -26,6 +26,9 @@ final class WeatherChecks {
     static void run(Context context) throws JSONException, ParseException {
         wmoGroups();
         WeatherSnapshot current = WeatherClient.parse(FORECAST, Region.DEFAULT, FETCHED_AT);
+        verify(Double.isNaN(current.apparentC), "older cached forecasts have no apparent temperature");
+        verify(WeatherClient.parse(FORECAST.replace("\"temperature_2m\":", "\"apparent_temperature\":-1.5,\"temperature_2m\":"),
+                Region.DEFAULT, FETCHED_AT).apparentC == -1.5, "provider apparent temperature");
         verify("Asia/Tokyo".equals(current.zoneId), "provider IANA time zone");
         verify(current.temperatureC == 12.5 && current.highC == 17.1 && current.lowC == 8.8,
                 "current and daily temperatures");

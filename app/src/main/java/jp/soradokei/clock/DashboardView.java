@@ -7,13 +7,12 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
+import android.view.LayoutInflater;
 
 final class DashboardView extends ScrollView {
     final ClockPanel clock;
     final WeatherPanel weather;
-    private final TextView title;
-    private final MaterialIcon logo;
+    private final View refreshIndicator;
     private final MaterialIcon refreshIcon;
     private final MaterialIcon settingsIcon;
     private final FrameLayout refresh;
@@ -25,24 +24,20 @@ final class DashboardView extends ScrollView {
 
     DashboardView(Context context, Runnable refreshWeather, Runnable openSettings) {
         super(context);
+        setId(R.id.dashboard);
         setFillViewport(true);
         setClipToPadding(false);
         setVerticalScrollBarEnabled(false);
         setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
         toolbar = new LinearLayout(context);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        logo = new MaterialIcon(context, R.drawable.ic_material_schedule, 5);
-        toolbar.addView(logo, new LinearLayout.LayoutParams(dp(35), dp(35)));
-        title = DashboardStyle.text(context, 16, DashboardStyle.MEDIUM);
-        title.setText(R.string.app_name);
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        title.setLetterSpacing(0.10f);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0, dp(48), 1);
-        titleParams.setMarginStart(dp(10));
-        toolbar.addView(title, titleParams);
+        toolbar.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         refreshIcon = new MaterialIcon(context, R.drawable.ic_material_refresh, 12);
         settingsIcon = new MaterialIcon(context, R.drawable.ic_material_settings, 12);
         refresh = addButton(refreshIcon, R.string.dashboard_refresh, refreshWeather);
+        refreshIndicator = LayoutInflater.from(context).inflate(R.layout.weather_refresh_indicator, refresh, false);
+        // Lollipop dispatches XML visibility changes before the indicator creates its drawable.
+        refreshIndicator.setVisibility(GONE);
+        refresh.addView(refreshIndicator);
         settings = addButton(settingsIcon, R.string.dashboard_settings, openSettings);
 
         clock = new ClockPanel(context);
@@ -75,23 +70,22 @@ final class DashboardView extends ScrollView {
         int secondary = lightSurface ? 0xff3d4971 : 0xffdce4f9;
         int accent = lightSurface ? 0xff424d91 : darkMode ? 0xffded3ff : 0xffffe1ac;
         int fill = lightSurface ? 0xffe3e8fb : 0x30141938;
-        int accentFill = lightSurface ? 0xffdae0fa : 0x31e1d9ff;
-        int card = lightSurface ? 0xffe9edfc : darkMode ? 0xda10172a : 0xd114203b;
-        int stroke = lightSurface ? 0xffcdd5ef : 0x49c2d3fb;
-        title.setTextColor(foreground);
-        logo.setColorFilter(accent);
-        logo.setBackground(DashboardStyle.shape(getContext(), accentFill, 0, 12, 12, 17, 12));
+        int card = lightSurface ? 0xffe9edfc : 0xcc414650;
         refreshIcon.setColorFilter(foreground);
         refresh.setBackground(DashboardStyle.button(getContext(), fill, foreground, 24));
         settingsIcon.setColorFilter(lightSurface ? 0xff242d58 : 0xff24284b);
         settings.setBackground(DashboardStyle.button(getContext(), lightSurface ? 0xffc8d2fc : 0xffdce4ff, foreground, 17));
         clock.setColors(foreground, secondary, accent);
-        weather.setColors(foreground, secondary, accent, card, accentFill, stroke);
+        weather.setColors(foreground, secondary, card);
     }
 
-    void showRefreshing(boolean loading) {
-        refresh.setEnabled(!loading);
-        refresh.setAlpha(loading ? 0.57f : 1f);
+    void showRefreshing(boolean loading, boolean demo) {
+        refresh.setEnabled(!loading && !demo);
+        refresh.setAlpha(demo ? 0.57f : 1f);
+        refresh.setContentDescription(getContext().getString(loading
+                ? R.string.dashboard_weather_loading : R.string.dashboard_refresh));
+        refreshIcon.setVisibility(loading ? GONE : VISIBLE);
+        refreshIndicator.setVisibility(loading ? VISIBLE : GONE);
     }
 
     void shift(int xDp, int yDp) {
@@ -121,11 +115,11 @@ final class DashboardView extends ScrollView {
 
         @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             int width = MeasureSpec.getSize(widthMeasureSpec);
-            int margin = dp(width >= dp(660) ? 36 : 19);
+            int margin = Math.min(dp(32), Math.max(dp(12), width / 40));
             int available = Math.max(dp(100), width - 2 * margin);
             sideBySide = width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
             barWidth = Math.min(available, dp(1072));
-            panelWidth = sideBySide ? Math.min(dp(410), (int) (barWidth * 0.45f))
+            panelWidth = sideBySide ? (int) (barWidth * 0.45f)
                     : Math.min(available, dp(495));
             clockWidth = sideBySide ? barWidth - panelWidth - dp(22) : Math.min(available, dp(570));
             clock.fit(clockWidth, sideBySide);

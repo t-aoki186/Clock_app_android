@@ -267,7 +267,7 @@ public final class MainActivity extends Activity {
     }
 
     private void updateWeatherPanel() {
-        dashboard.showRefreshing(loading || demo);
+        dashboard.showRefreshing(loading, demo);
         dashboard.weather.update(region, forecast, loading, failed, settings.fahrenheit(), daylight, demo);
     }
 

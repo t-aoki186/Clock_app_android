@@ -9,6 +9,7 @@ public final class WeatherSnapshot {
 
     public final WeatherKind kind;
     public final double temperatureC;
+    public final double apparentC;
     public final double highC;
     public final double lowC;
     public final int precipitation;
@@ -19,12 +20,13 @@ public final class WeatherSnapshot {
     private final SolarTimes[] solarTimes;
     private final Boolean mockDay;
 
-    WeatherSnapshot(int code, double temperatureC, double highC, double lowC, int precipitation,
+    WeatherSnapshot(int code, double temperatureC, double apparentC, double highC, double lowC, int precipitation,
                     long fetchedAt, String zoneId, int offsetSeconds,
                     SolarTimes[] solarTimes, Boolean mockDay) {
         this.kind = WeatherKind.fromWmo(code);
         this.code = code;
         this.temperatureC = temperatureC;
+        this.apparentC = apparentC;
         this.highC = highC;
         this.lowC = lowC;
         this.precipitation = precipitation;
@@ -92,7 +94,7 @@ public final class WeatherSnapshot {
     static WeatherSnapshot mock(WeatherKind kind, Boolean day, String zoneId, long millis) {
         int precipitation = kind == WeatherKind.RAIN || kind == WeatherKind.SNOW
                 || kind == WeatherKind.THUNDER ? 80 : 10;
-        return new WeatherSnapshot(kind.exampleCode, 19.6, 22.2, 13.4, precipitation,
+        return new WeatherSnapshot(kind.exampleCode, 19.6, 18.3, 22.2, 13.4, precipitation,
                 millis, zoneId, TimeZone.getDefault().getOffset(millis) / 1000,
                 new SolarTimes[0], day);
     }

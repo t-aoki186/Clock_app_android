@@ -71,6 +71,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 天気 API とデータの扱い
 
+横画面の時計の右側に天気アイコンと現在気温を大きく表示し、その下に体感温度・最高・最低・降水確率を表示します。体感温度は Open-Meteo の現在値 `apparent_temperature` を使い、取得値がない古いキャッシュでは「—」を表示します。予報を取得している間、右上の更新ボタンには公式 Material Components の `LoadingIndicator` と `Widget.Material3.LoadingIndicator.Contained` によるシェイプモーフィングを表示します。
+
 - Forecast API は `api.open-meteo.com/v1/forecast` へ HTTPS GET を送信します。現在の気温と WMO 天気コード、時間ごとの降水確率、日ごとの最高・最低気温と日の出・日の入りを取得します。降水確率は取得した現在値を含む時間帯の値です。気温は摂氏で保存し、華氏を選ぶと表示時に変換します。更新時刻は取得に成功した時点を対象地域の現地時刻で表示します。[Forecast API](https://open-meteo.com/en/docs)
 - Geocoding API は `geocoding-api.open-meteo.com/v1/search` に設定画面で入力された地域名を送信します。位置情報で設定する場合はユーザーが操作したときに位置を取得し、小数第2位に丸めた緯度経度で天気を取得します。手動での地域検索は位置情報の許可なしで使えます。[Geocoding API](https://open-meteo.com/en/docs/geocoding-api)・[GeoNames](https://www.geonames.org/)
 - 既定は東京、30分間隔です。15・30・60・120・180分から選択できます。取得処理は一度に1回で、同じ地域の手動再取得は前回の試行から最低1分空けます。429 応答ではサーバー指定の待ち時間を考慮します。自動更新はアプリが前面にいる間に行い、失敗時は同じ地域の最後の成功データを表示します。

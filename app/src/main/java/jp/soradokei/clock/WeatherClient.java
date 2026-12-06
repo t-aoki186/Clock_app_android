@@ -19,7 +19,7 @@ final class WeatherClient {
     String fetch(Region region) throws IOException {
         return http.get(FORECAST_URL + "?latitude=" + region.latitude
                 + "&longitude=" + region.longitude
-                + "&current=temperature_2m,weather_code"
+                + "&current=temperature_2m,apparent_temperature,weather_code"
                 + "&hourly=precipitation_probability"
                 + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset"
                 + "&timezone=auto&timeformat=unixtime&forecast_days=2");
@@ -60,7 +60,7 @@ final class WeatherClient {
         }
         double high = todayIndex < 0 || highs == null ? Double.NaN : highs.optDouble(todayIndex);
         double low = todayIndex < 0 || lows == null ? Double.NaN : lows.optDouble(todayIndex);
-        return new WeatherSnapshot(code, temperature, high, low,
+        return new WeatherSnapshot(code, temperature, current.optDouble("apparent_temperature"), high, low,
                 precipitationFor(array(root.optJSONObject("hourly"), "time"),
                         array(root.optJSONObject("hourly"), "precipitation_probability"), modelTime),
                 fetchedAt, zoneId, offsetSeconds, solar.toArray(new WeatherSnapshot.SolarTimes[0]), null);

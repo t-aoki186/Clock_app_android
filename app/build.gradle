@@ -11,8 +11,8 @@ android {
         applicationId = 'jp.soradokei.clock'
         minSdk = 21
         targetSdk = 35
-        versionCode = 4
-        versionName = '1.1.1'
+        versionCode = 5
+        versionName = '1.2.0'
         testInstrumentationRunner = 'jp.soradokei.clock.ClockInstrumentation'
     }
 
@@ -23,5 +23,9 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.android.material:material:1.13.0'
+    implementation('com.google.android.material:material:1.13.0') {
+        exclude group: 'androidx.graphics', module: 'graphics-shapes'
+    }
+    // This Java-only project otherwise resolves the desktop variant, which lacks Android Path support.
+    implementation 'androidx.graphics:graphics-shapes-android:1.0.1'
 }

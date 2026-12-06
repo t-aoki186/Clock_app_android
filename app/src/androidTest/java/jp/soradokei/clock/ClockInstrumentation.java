@@ -71,6 +71,14 @@ public final class ClockInstrumentation extends Instrumentation {
                 require(textVisible(decor, activity.getString(WeatherKind.SNOW.labelRes())), "mock snow should be displayed");
                 require(textVisible(decor, activity.getString(R.string.dashboard_demo)), "mock badge should be displayed");
                 View settingsButton = findContentDescription(decor, activity.getString(R.string.dashboard_settings));
+                View indicator = decor.findViewById(R.id.weather_refresh_indicator);
+                DashboardView dashboard = (DashboardView) activity.findViewById(R.id.dashboard);
+                require(indicator.getVisibility() == View.GONE, "demo has no active request");
+                dashboard.showRefreshing(true, false);
+                require(indicator.isShown() && indicator instanceof
+                        com.google.android.material.loadingindicator.LoadingIndicator, "official loading indicator visible");
+                dashboard.showRefreshing(false, false);
+                require(indicator.getVisibility() == View.GONE, "completed request hides loading indicator");
                 require(settingsButton != null && settingsButton.performClick(), "settings button should be actionable");
                 require(!textVisible(decor, clock.time(time)), "dashboard should be hidden during settings");
                 AppearanceChecks.run(activity);

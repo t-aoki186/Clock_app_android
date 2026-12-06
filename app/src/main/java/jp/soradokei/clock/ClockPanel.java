@@ -96,8 +96,8 @@ final class ClockPanel extends LinearLayout {
     void fit(int widthPx, boolean sideBySide) {
         float density = getResources().getDisplayMetrics().density;
         float scale = getResources().getConfiguration().fontScale;
-        time.maximum(Math.min((sideBySide ? 146 : 174) * density, widthPx * 0.43f));
+        time.maximum(Math.min(200 * density, widthPx * 0.47f));
         seconds.maximum(Math.min(25 * density * scale, widthPx * 0.11f));
-        date.maximum(18 * density * scale);
+        date.maximum(Math.min(24 * density * scale, widthPx * 0.075f));
     }
 }

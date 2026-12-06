@@ -20,6 +20,7 @@ final class WeatherPanel extends LinearLayout {
     private final TextView regionName;
     private final TextView currentCondition;
     private final TextView temperature;
+    private final TextView feelsLike;
     private final MaterialIcon weatherIcon;
     private final Metric high;
     private final Metric low;
@@ -41,7 +42,7 @@ final class WeatherPanel extends LinearLayout {
         numbers = NumberFormat.getIntegerInstance(locale);
         numbers.setGroupingUsed(false);
         setOrientation(VERTICAL);
-        setPadding(dp(19), dp(15), dp(19), dp(11));
+        setPadding(dp(12), dp(10), dp(12), dp(4));
 
         LinearLayout place = new LinearLayout(context);
         place.setGravity(Gravity.CENTER_VERTICAL);
@@ -54,36 +55,39 @@ final class WeatherPanel extends LinearLayout {
         LayoutParams placeParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
         placeParams.setMarginStart(dp(8));
         place.addView(regionName, placeParams);
+        currentCondition = DashboardStyle.text(context, 13, DashboardStyle.REGULAR);
+        place.addView(currentCondition);
         addView(place, row());
 
         summary = new LinearLayout(context);
         summary.setGravity(Gravity.CENTER_VERTICAL);
-        weatherIcon = new MaterialIcon(context, R.drawable.ic_material_help_outline, 8);
-        summary.addView(weatherIcon, new LayoutParams(dp(48), dp(48)));
-        currentCondition = DashboardStyle.text(context, 16, DashboardStyle.MEDIUM);
-        currentCondition.setMaxLines(3);
-        LayoutParams conditionParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1);
-        conditionParams.setMarginStart(dp(10));
-        conditionParams.setMarginEnd(dp(6));
-        summary.addView(currentCondition, conditionParams);
-        temperature = DashboardStyle.text(context, 44, DashboardStyle.MEDIUM);
-        temperature.setLetterSpacing(-0.072f);
-        temperature.setGravity(Gravity.END);
-        summary.addView(temperature);
+        weatherIcon = new MaterialIcon(context, R.drawable.ic_material_help_outline, 3);
+        summary.addView(weatherIcon, new LayoutParams(0, dp(62), 0.42f));
+        androidx.appcompat.widget.AppCompatTextView reading = new androidx.appcompat.widget.AppCompatTextView(context);
+        reading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        reading.setGravity(Gravity.CENTER);
+        reading.setMaxLines(1);
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                reading, 16, 84, 2, android.util.TypedValue.COMPLEX_UNIT_SP);
+        temperature = reading;
+        summary.addView(temperature, new LayoutParams(0, dp(82), 0.58f));
         LayoutParams summaryParams = row();
-        summaryParams.topMargin = dp(9);
-        summaryParams.bottomMargin = dp(12);
+        summaryParams.topMargin = dp(2);
+        summaryParams.bottomMargin = dp(3);
         addView(summary, summaryParams);
 
         divider = new View(context);
         addView(divider, new LayoutParams(LayoutParams.MATCH_PARENT, dp(1)));
+        feelsLike = DashboardStyle.text(context, 16, DashboardStyle.MEDIUM);
+        feelsLike.setGravity(Gravity.CENTER);
+        feelsLike.setPadding(0, dp(6), 0, 0);
+        addView(feelsLike, row());
         metrics = new LinearLayout(context);
         high = addMetric(R.string.dashboard_high);
         low = addMetric(R.string.dashboard_low);
         rain = addMetric(R.string.dashboard_rain);
         LayoutParams metricParams = row();
-        metricParams.topMargin = dp(12);
-        metricParams.bottomMargin = dp(5);
+        metricParams.topMargin = dp(6);
         addView(metrics, metricParams);
 
         foot = new LinearLayout(context);
@@ -127,6 +131,8 @@ final class WeatherPanel extends LinearLayout {
         setDaylight(daylight);
         int valueState = snapshot == null ? GONE : VISIBLE;
         summary.setVisibility(valueState);
+        currentCondition.setVisibility(valueState);
+        feelsLike.setVisibility(valueState);
         divider.setVisibility(valueState);
         metrics.setVisibility(valueState);
         foot.setVisibility(valueState);
@@ -140,6 +146,7 @@ final class WeatherPanel extends LinearLayout {
             temperature.setContentDescription(getContext().getString(R.string.dashboard_temperature_accessible,
                     number, unit));
             high.setValue(degrees(snapshot.highC, fahrenheit));
+            feelsLike.setText(getContext().getString(R.string.dashboard_feels_like, degrees(snapshot.apparentC, fahrenheit)));
             low.setValue(degrees(snapshot.lowC, fahrenheit));
             rain.setValue(snapshot.precipitation < 0 ? getContext().getString(R.string.dashboard_unavailable)
                     : getContext().getString(R.string.dashboard_percentage, numbers.format(snapshot.precipitation)));
@@ -163,7 +170,7 @@ final class WeatherPanel extends LinearLayout {
     private static int iconFor(WeatherKind kind, boolean daylight) {
         switch (kind) {
             case CLEAR: return daylight ? R.drawable.ic_material_wb_sunny : R.drawable.ic_material_dark_mode;
-            case CLOUD: return R.drawable.ic_material_cloud;
+            case CLOUD: return R.drawable.ic_weather_cloud_outline;
             case RAIN: return R.drawable.ic_material_umbrella;
             case SNOW: return R.drawable.ic_material_ac_unit;
             case FOG: return R.drawable.ic_material_dehaze;
@@ -172,18 +179,18 @@ final class WeatherPanel extends LinearLayout {
         }
     }
 
-    void setColors(int foreground, int secondary, int accent, int surface, int iconSurface, int border) {
-        setBackground(DashboardStyle.shape(getContext(), surface, border, 28, 28, 36, 36));
-        weatherIcon.setBackground(DashboardStyle.shape(getContext(), iconSurface, 0, 15, 15, 21, 15));
-        locationPin.setColorFilter(accent);
-        weatherIcon.setColorFilter(accent);
+    void setColors(int foreground, int secondary, int surface) {
+        setBackgroundColor(surface);
+        locationPin.setColorFilter(secondary);
+        weatherIcon.setColorFilter(foreground);
+        feelsLike.setTextColor(foreground);
         regionName.setTextColor(secondary);
         currentCondition.setTextColor(foreground);
         temperature.setTextColor(foreground);
         updated.setTextColor(secondary);
-        source.setTextColor(accent);
-        source.setBackground(DashboardStyle.button(getContext(), 0x04000000, accent, 12));
-        divider.setBackgroundColor(border);
+        source.setTextColor(secondary);
+        source.setBackground(DashboardStyle.button(getContext(), 0, secondary, 12));
+        divider.setBackgroundColor(secondary);
         status.setTextColor(secondary);
         high.setColors(foreground, secondary);
         low.setColors(foreground, secondary);
@@ -192,7 +199,7 @@ final class WeatherPanel extends LinearLayout {
 
     private String degrees(double value, boolean fahrenheit) {
         return Double.isNaN(value) ? getContext().getString(R.string.dashboard_unavailable)
-                : getContext().getString(R.string.dashboard_temperature, numericTemperature(value, fahrenheit));
+                : numericTemperature(value, fahrenheit) + unit(fahrenheit);
     }
 
     private String numericTemperature(double value, boolean fahrenheit) {
@@ -216,16 +223,23 @@ final class WeatherPanel extends LinearLayout {
 
         Metric(Context context, int labelId) {
             super(context);
-            setOrientation(VERTICAL);
+            setGravity(Gravity.CENTER);
             title = DashboardStyle.text(context, 12, DashboardStyle.REGULAR);
             title.setText(labelId);
             addView(title);
-            value = DashboardStyle.text(context, 19, DashboardStyle.MEDIUM);
-            value.setPadding(0, DashboardStyle.dp(context, 3), 0, 0);
+            value = DashboardStyle.text(context, 15, DashboardStyle.MEDIUM);
+            value.setPaddingRelative(DashboardStyle.dp(context, 3), 0, 0, 0);
             addView(value);
         }
 
         void setValue(String valueText) { value.setText(valueText); }
+
+        @Override protected void onMeasure(int width, int height) {
+            float needed = title.getPaint().measureText(title.getText().toString())
+                    + value.getPaint().measureText(value.getText().toString()) + value.getPaddingStart() + 2;
+            setOrientation(needed > MeasureSpec.getSize(width) ? VERTICAL : HORIZONTAL);
+            super.onMeasure(width, height);
+        }
 
         void setColors(int foreground, int secondary) {
             title.setTextColor(secondary);
