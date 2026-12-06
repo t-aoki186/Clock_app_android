@@ -14,6 +14,7 @@ enum ClockFont {
     final int min, normal, max, label;
     static final boolean VARIABLE = Build.VERSION.SDK_INT >= 26;
     private static Typeface face;
+    private static Typeface nunitoBlack;
 
     ClockFont(String tag, int min, int normal, int max, int label) {
         this.tag = tag;
@@ -34,6 +35,14 @@ enum ClockFont {
     }
 
     static void apply(TextView view, SettingsStore store, boolean date) {
+        if (store.useBoldFont()) {
+            if (nunitoBlack == null) nunitoBlack = Typeface.createFromAsset(view.getContext().getAssets(),
+                    "fonts/nunito_black.ttf");
+            if (VARIABLE && view.getFontVariationSettings() != null) view.setFontVariationSettings(null);
+            if (view.getTypeface() != nunitoBlack) view.setTypeface(nunitoBlack);
+            return;
+        }
+        if (nunitoBlack != null && view.getTypeface() == nunitoBlack) install(view);
         if (!VARIABLE) return;
         String axes = "'wght' " + store.fontValue(date, WEIGHT) + ", 'slnt' "
                 + store.fontValue(date, SLANT) + ", 'wdth' " + store.fontValue(date, WIDTH);

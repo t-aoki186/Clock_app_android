@@ -8,6 +8,7 @@ import android.widget.TextView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.materialswitch.MaterialSwitch;
 
 final class FontEditor {
     final FittedClockText preview;
@@ -34,6 +35,17 @@ final class FontEditor {
     boolean editingDate() { return date; }
 
     void populate(LinearLayout list) {
+        MaterialSwitch bold = ui.switchView(ui.context.getString(R.string.font_bold), settings.useBoldFont());
+        bold.setText(R.string.font_bold);
+        bold.setTextColor(ui.ink);
+        bold.setMinimumHeight(ui.dp(48));
+        list.addView(bold, new LinearLayout.LayoutParams(-1, -2));
+        bold.setOnCheckedChangeListener((button, enabled) -> {
+            settings.setUseBoldFont(enabled);
+            list.removeAllViews();
+            populate(list);
+            updateClock.run();
+        });
         MaterialButtonToggleGroup group = new MaterialButtonToggleGroup(ui.context);
         group.setSingleSelection(true);
         group.setSelectionRequired(true);
@@ -41,6 +53,17 @@ final class FontEditor {
         MaterialButton calendar = segment(group, R.string.font_date);
         group.check(date ? calendar.getId() : time.getId());
         list.addView(group);
+        group.addOnButtonCheckedListener((parent, id, checked) -> {
+            if (!checked) return;
+            this.date = id == calendar.getId();
+            if (settings.useBoldFont()) showPreview();
+            else bind();
+        });
+        if (settings.useBoldFont()) {
+            list.addView(ui.text(ui.context.getString(R.string.font_nunito_hint), 14, ui.muted, false));
+            showPreview();
+            return;
+        }
         if (!ClockFont.VARIABLE) {
             TextView hint = ui.text(ui.context.getString(R.string.font_static), 14, ui.muted, false);
             ui.inset(hint, 8, 10, 8, 6);
@@ -85,11 +108,6 @@ final class FontEditor {
                 updateClock.run();
             }));
         }
-        group.addOnButtonCheckedListener((parent, id, checked) -> {
-            if (!checked) return;
-            this.date = id == calendar.getId();
-            bind();
-        });
         bind();
     }
 

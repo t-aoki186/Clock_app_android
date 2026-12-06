@@ -12,7 +12,9 @@
     <string name="nav_about_hint">バージョン・データの出典</string>
     <string name="app_version">バージョン</string>
     <string name="font_settings">フォント設定</string>
-    <string name="font_summary">Google Sans Flex · 時刻と日付の書体</string>
+    <string name="font_summary">時刻と日付の書体・太字</string>
+    <string name="font_bold">太字フォントを利用する</string>
+    <string name="font_nunito_hint">時刻と日付に Nunito Black（900）を使用します。</string>
     <string name="font_clock">時刻</string>
     <string name="font_date">日付・曜日</string>
     <string name="font_weight">太さ（Weight）</string>

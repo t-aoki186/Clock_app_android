@@ -35,7 +35,8 @@ final class AppearanceChecks {
         require(ancestorWithClick(label(decor, activity.getString(R.string.font_settings))).performClick(), "font editor navigation");
         require(rail == ancestorWithClick(label(decor, activity.getString(R.string.nav_appearance))), "navigation must remain mounted");
         Slider live = find(decor, Slider.class);
-        require(live != null && live.isEnabled() == ClockFont.VARIABLE, "OS-specific axis controls");
+        require(new SettingsStore(activity).useBoldFont() ? live == null
+                : live != null && live.isEnabled() == ClockFont.VARIABLE, "active font axis controls");
         require(label(decor, activity.getString(R.string.font_preview_time)) != null, "time preview");
         ancestorWithClick(label(decor, activity.getString(R.string.font_date))).performClick();
         require(label(decor, activity.getString(R.string.font_preview_date)) != null, "date preview");
@@ -57,6 +58,11 @@ final class AppearanceChecks {
             boolean ink = false;
             for (int pixel : normal) if (pixel != Color.TRANSPARENT) ink = true;
             require(ink, "preview contains ink");
+            find(controls, MaterialSwitch.class).performClick();
+            require(new SettingsStore(isolated).useBoldFont(), "Nunito choice persists");
+            require(!Arrays.equals(normal, render(editor.preview)), "Nunito changes rendered digits");
+            find(controls, MaterialSwitch.class).performClick();
+            require(Arrays.equals(normal, render(editor.preview)), "original glyphs restored");
             for (ClockFont axis : ClockFont.values()) {
                 int extreme = axis == ClockFont.SLANT ? axis.min : axis.max;
                 if (ClockFont.VARIABLE) {
@@ -96,6 +102,7 @@ final class AppearanceChecks {
         View decor = activity.getWindow().getDecorView();
         SettingsStore store = new SettingsStore(activity);
         int initial = store.fontValue(false, ClockFont.WIDTH);
+        boolean adjustable = ClockFont.VARIABLE && !store.useBoldFont();
         int adjusted = initial == ClockFont.WIDTH.max ? ClockFont.WIDTH.min : ClockFont.WIDTH.max;
         String key = "font_time_wdth";
         SharedPreferences prefs = activity.getSharedPreferences("settings", Context.MODE_PRIVATE);
@@ -108,12 +115,12 @@ final class AppearanceChecks {
             });
             frame(test, decor);
             checkUi(test, () -> {
-                if (ClockFont.VARIABLE) slider(decor, activity.getString(R.string.font_width)).setValue(adjusted);
+                if (adjustable) slider(decor, activity.getString(R.string.font_width)).setValue(adjusted);
             });
             frame(test, decor);
             checkUi(test, () -> {
                 FittedClockText preview = find(decor, FittedClockText.class);
-                if (ClockFont.VARIABLE) {
+                if (adjustable) {
                     require(preview.getFontVariationSettings().contains("'wdth' " + adjusted), "live preview width");
                     require(new SettingsStore(activity).fontValue(false, ClockFont.WIDTH) == adjusted, "live slider saved");
                 }
@@ -124,7 +131,7 @@ final class AppearanceChecks {
             frame(test, decor);
             checkUi(test, () -> {
                 FittedClockText time = find(decor, FittedClockText.class);
-                if (ClockFont.VARIABLE) require(time.getFontVariationSettings().contains("'wdth' " + adjusted),
+                if (adjustable) require(time.getFontVariationSettings().contains("'wdth' " + adjusted),
                         "dashboard width after returning");
                 if (capture) saveScreen(activity, "clock");
                 View settings = match(decor, v -> activity.getString(R.string.dashboard_settings).contentEquals(
@@ -134,7 +141,7 @@ final class AppearanceChecks {
             frame(test, decor);
             if (capture) checkUi(test, () -> saveScreen(activity, "settings"));
         } finally {
-            if (ClockFont.VARIABLE) {
+            if (adjustable) {
                 if (hadValue) store.setFontValue(false, ClockFont.WIDTH, initial);
                 else prefs.edit().remove(key).apply();
             }

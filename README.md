@@ -55,6 +55,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 時計の書体と画面方向
 
+「設定 → 外観設定 → フォント設定 → 太字フォントを利用する」をオンにすると、時刻・秒・日付の数字が Nunito Black に切り替わります。初期値はオフです。公式 TTF の Weight を 900 に固定した静的書体と SIL Open Font License を同梱しているため、Android 5.0 からオフラインで使えます。オフに戻すと以前の Google Sans Flex 設定が反映されます。未収録の日本語文字には端末のフォールバック書体を使用します。[Nunito 配布元](https://github.com/google/fonts/tree/main/ofl/nunito)
+
 「設定 → 外観設定 → フォント設定」で「時刻」と「日付・曜日」を切り替え、太さ・傾き・文字幅を個別に設定できます。上部のプレビューはスクロール中も表示されます。「この書体を初期値に戻す」は選択中の対象だけをリセットします。
 
 | フォント軸 | 範囲 | 初期値 |

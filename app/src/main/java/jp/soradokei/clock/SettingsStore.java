@@ -45,6 +45,8 @@ public final class SettingsStore {
     public boolean showSeconds() { return values.getBoolean("seconds", false); }
     public void setShowSeconds(boolean enabled) { put("seconds", enabled); }
     public boolean showDate() { return values.getBoolean("date", true); }
+    boolean useBoldFont() { return values.getBoolean("nunito_black", false); }
+    void setUseBoldFont(boolean enabled) { put("nunito_black", enabled); }
     public void setShowDate(boolean enabled) { put("date", enabled); }
 
     private String fontKey(boolean date, ClockFont axis) {
