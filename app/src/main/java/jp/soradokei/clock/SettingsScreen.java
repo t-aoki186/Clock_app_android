@@ -6,7 +6,6 @@ import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -19,15 +18,17 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageButton;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
-import android.widget.Switch;
+import com.google.android.material.slider.Slider;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.progressindicator.LinearProgressIndicator;
+import com.google.android.material.radiobutton.MaterialRadioButton;
+import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import java.util.Locale;
 import java.util.TimeZone;
@@ -45,6 +46,11 @@ public final class SettingsScreen {
     private final FrameLayout root;
     private SettingsWidgets ui;
     private ScrollView scroll;
+    private SettingsPanes panes;
+    private SettingsCategory category = SettingsCategory.CLOCK;
+    private FontEditor fontEditor;
+    private boolean showFont;
+    private final Runnable updateClockFont;
     private Dialog dialog;
     private Dialog locationDialog;
     private boolean disposed;
@@ -52,22 +58,16 @@ public final class SettingsScreen {
     interface IndexChoice { void choose(int index); }
 
     public SettingsScreen(Activity activity, SettingsStore settings, BackgroundImages images,
-                          WeatherRepository weather, Runnable close, Runnable onChange) {
+                          WeatherRepository weather, Runnable close, Runnable onChange, Runnable updateClockFont) {
         this.activity = activity;
         this.settings = settings;
         this.weather = weather;
         this.close = close;
+        this.updateClockFont = updateClockFont;
         this.onChange = onChange;
         location = new LocationRegionHelper(activity);
         settingsImages = new SettingsImages(this, images);
-        root = new FrameLayout(activity) {
-            @Override protected void onMeasure(int widthSpec, int heightSpec) {
-                int width = MeasureSpec.getSize(widthSpec);
-                int inset = Math.max(ui.dp(16), (width - ui.dp(700)) / 2);
-                if (getPaddingLeft() != inset) setPadding(inset, 0, inset, 0);
-                super.onMeasure(widthSpec, heightSpec);
-            }
-        };
+        root = new FrameLayout(activity);
         rebuild();
     }
 
@@ -102,78 +102,116 @@ public final class SettingsScreen {
         location.cancel();
     }
 
+    int surfaceColor() { return ui.surface; }
+
+    void save(android.os.Bundle state) {
+        state.putString("category", category.name());
+        state.putBoolean("font_editor", showFont);
+        state.putBoolean("font_date", fontEditor != null && fontEditor.editingDate());
+        state.putInt("category_scroll", scroll.getScrollY());
+    }
+
+    void restore(android.os.Bundle state) {
+        String saved = state.getString("category");
+        for (SettingsCategory entry : SettingsCategory.values()) {
+            if (entry.name().equals(saved)) category = entry;
+        }
+        showFont = category == SettingsCategory.APPEARANCE && state.getBoolean("font_editor");
+        render(false, state.getBoolean("font_date"), state.getInt("category_scroll"));
+    }
+
+    boolean navigateUp() {
+        if (!showFont) return false;
+        select(SettingsCategory.APPEARANCE);
+        return true;
+    }
+
+    private void select(SettingsCategory next) {
+        if (category == next && !showFont) return;
+        category = next;
+        showFont = false;
+        render(true, false, 0);
+    }
+
     private void rebuild() {
         if (disposed) return;
-        int offset = scroll == null ? 0 : scroll.getScrollY();
-        ui = new SettingsWidgets(activity, settings.darkMode(activity));
-        root.removeAllViews();
-        root.setBackgroundColor(ui.surface);
+        boolean dark = settings.darkMode(activity);
+        if (ui == null || ui.dark != dark) {
+            ui = new SettingsWidgets(activity, dark);
+            panes = new SettingsPanes(ui, close, this::select);
+            root.removeAllViews();
+            root.addView(panes);
+        }
+        render(false, fontEditor != null && fontEditor.editingDate(), scroll == null ? 0 : scroll.getScrollY());
+    }
 
-        LinearLayout shell = ui.column();
-        LinearLayout toolbar = ui.row();
-        ui.inset(toolbar, 0, 12, 0, 12);
-        ImageButton back = new ImageButton(activity);
-        back.setImageResource(R.drawable.ic_material_arrow_back);
-        back.setScaleType(ImageView.ScaleType.CENTER);
-        back.setColorFilter(ui.primary);
-        back.setBackground(ui.clickable(ui.soft, 24));
-        back.setPadding(0, 0, 0, 0);
-        back.setContentDescription(string(R.string.settings_back));
-        back.setOnClickListener(view -> close.run());
-        toolbar.addView(back, new LinearLayout.LayoutParams(ui.dp(52), ui.dp(50)));
-        TextView title = ui.text(string(R.string.settings_title), 30, ui.ink, true);
-        ui.heading(title);
-        ui.inset(title, 14, 0, 0, 0);
-        toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
-        shell.addView(toolbar);
-
+    private void render(boolean animate, boolean date, int offset) {
         LinearLayout list = ui.column();
-        ui.inset(list, 0, 6, 0, 24);
-        addClock(list);
-        addWeather(list);
-        addBackground(list);
-        addDisplay(list);
-        scroll = ui.scroll(list);
-        scroll.setFillViewport(true);
-        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(shell, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER_HORIZONTAL));
+        panes.select(category);
+        View pinned = null;
+        fontEditor = null;
+        if (showFont) {
+            fontEditor = new FontEditor(ui, settings, updateClockFont, date);
+            fontEditor.populate(list);
+            LinearLayout preview = ui.column();
+            ui.inset(preview, 14, 6, 14, 0);
+            preview.addView(fontEditor.preview);
+            pinned = preview;
+        } else {
+            switch (category) {
+                case CLOCK: addClock(list); break;
+                case WEATHER: addWeather(list); break;
+                case APPEARANCE: addAppearance(list); addBackground(list); break;
+                case DISPLAY: addDisplay(list); break;
+                case ABOUT:
+                    LinearLayout info = section(list, 0);
+                    String version = "";
+                    try { version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; }
+                    catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+                    addRow(info, ui.settingRow(string(R.string.app_version), version));
+                    action(info, R.drawable.ic_material_info, R.string.settings_attribution, string(R.string.settings_attribution_summary), this::showAttribution);
+                    break;
+            }
+        }
+        scroll = panes.show(category.icon, showFont ? R.string.font_settings : category.title,
+                showFont ? this::navigateUp : null, pinned, list, animate);
         ScrollView current = scroll;
         if (offset > 0) current.post(() -> current.scrollTo(0, offset));
     }
 
     private LinearLayout section(LinearLayout list, int title) {
-        TextView heading = ui.text(string(title), 21, ui.primary, true);
-        ui.heading(heading);
-        ui.inset(heading, 8, 12, 8, 8);
-        list.addView(heading);
+        if (title != 0) {
+            TextView heading = ui.text(string(title), 14, ui.primary, true);
+            ui.heading(heading);
+            ui.inset(heading, 8, 8, 8, 6);
+            list.addView(heading);
+        }
         LinearLayout card = ui.column();
-        card.setBackground(ui.shape(ui.card, 24));
+        card.setBackground(ui.shape(ui.panel, 22));
         card.setClipToOutline(true);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        params.bottomMargin = ui.dp(16);
-        list.addView(card, params);
+        list.addView(card, new LinearLayout.LayoutParams(-1, -2));
         return card;
     }
 
     private void addClock(LinearLayout list) {
-        LinearLayout card = section(list, R.string.settings_clock);
-        toggle(card, R.string.settings_local_zone, 0, settings.useDeviceZone(), picked -> {
+        LinearLayout card = section(list, 0);
+        toggle(card, R.drawable.ic_material_language, R.string.settings_local_zone, 0, settings.useDeviceZone(), picked -> {
             settings.setUseDeviceZone(picked);
             changed(true);
         });
         String zoneSummary = settings.useDeviceZone()
                 ? string(R.string.settings_zone_current_device, settings.clockZone().getID()) : settings.zoneId();
-        action(card, R.string.settings_choose_zone, zoneSummary, this::showZonePicker);
-        toggle(card, R.string.settings_hour_24, R.string.settings_hour_formats, settings.use24Hour(), settings::setUse24Hour, false);
-        toggle(card, R.string.settings_seconds, 0, settings.showSeconds(), settings::setShowSeconds, false);
-        toggle(card, R.string.settings_date, 0, settings.showDate(), settings::setShowDate, false);
+        action(card, R.drawable.ic_material_language, R.string.settings_choose_zone, zoneSummary, this::showZonePicker);
+        toggle(card, R.drawable.ic_material_schedule, R.string.settings_hour_24, R.string.settings_hour_formats, settings.use24Hour(), settings::setUse24Hour, false);
+        toggle(card, R.drawable.ic_material_timelapse, R.string.settings_seconds, 0, settings.showSeconds(), settings::setShowSeconds, false);
+        toggle(card, R.drawable.ic_material_date_range, R.string.settings_date, 0, settings.showDate(), settings::setShowDate, false);
     }
 
     private void addWeather(LinearLayout list) {
-        LinearLayout card = section(list, R.string.settings_weather);
-        action(card, R.string.settings_search_region, settings.region().name, this::showSearch);
-        action(card, R.string.settings_location, string(R.string.settings_location_hint), this::requestLocation);
-        action(card, R.string.settings_update_interval, string(R.string.settings_interval_format, settings.refreshMinutes()), () -> {
+        LinearLayout card = section(list, 0);
+        action(card, R.drawable.ic_material_search, R.string.settings_search_region, settings.region().name, this::showSearch);
+        action(card, R.drawable.ic_material_place, R.string.settings_location, string(R.string.settings_location_hint), this::requestLocation);
+        action(card, R.drawable.ic_material_refresh, R.string.settings_update_interval, string(R.string.settings_interval_format, settings.refreshMinutes()), () -> {
             int[] intervals = SettingsStore.REFRESH_OPTIONS;
             String[] labels = new String[intervals.length];
             int current = 0;
@@ -183,24 +221,23 @@ public final class SettingsScreen {
             }
             choose(R.string.settings_update_interval, labels, current, picked -> settings.setRefreshMinutes(intervals[picked]));
         });
-        action(card, R.string.settings_units, string(settings.fahrenheit() ? R.string.settings_fahrenheit : R.string.settings_celsius),
+        action(card, R.drawable.ic_material_thermostat, R.string.settings_units, string(settings.fahrenheit() ? R.string.settings_fahrenheit : R.string.settings_celsius),
                 () -> choose(R.string.settings_units, strings(R.string.settings_celsius, R.string.settings_fahrenheit),
                         settings.fahrenheit() ? 1 : 0, picked -> settings.setFahrenheit(picked == 1)));
-        action(card, R.string.settings_attribution, string(R.string.settings_attribution_summary), this::showAttribution);
     }
 
     private void addBackground(LinearLayout list) {
         LinearLayout card = section(list, R.string.settings_background);
-        toggle(card, R.string.settings_background_enabled, 0, settings.backgroundEnabled(), settings::setBackgroundEnabled, false);
-        toggle(card, R.string.settings_background_auto, R.string.settings_background_auto_hint,
+        toggle(card, R.drawable.ic_material_wallpaper, R.string.settings_background_enabled, 0, settings.backgroundEnabled(), settings::setBackgroundEnabled, false);
+        toggle(card, R.drawable.ic_material_tune, R.string.settings_background_auto, R.string.settings_background_auto_hint,
                 settings.autoBackground(), settings::setAutoBackground, false);
-        toggle(card, R.string.settings_background_animations, R.string.settings_background_animations_hint,
+        toggle(card, R.drawable.ic_material_animation, R.string.settings_background_animations, R.string.settings_background_animations_hint,
                 settings.animationsEnabled(), settings::setAnimationsEnabled, false);
-        action(card, R.string.settings_background_common, settingsImages.slotSummary(BackgroundImages.COMMON),
+        action(card, R.drawable.ic_material_photo, R.string.settings_background_common, settingsImages.slotSummary(BackgroundImages.COMMON),
                 () -> settingsImages.showSlot(BackgroundImages.COMMON));
-        action(card, R.string.settings_background_variants, string(R.string.settings_background_variants_hint), settingsImages::showSlots);
+        action(card, R.drawable.ic_material_photo, R.string.settings_background_variants, string(R.string.settings_background_variants_hint), settingsImages::showSlots);
         addRow(card, brightnessRow());
-        action(card, R.string.settings_background_reset_all, null, settingsImages::confirmResetAll);
+        action(card, R.drawable.ic_material_restore, R.string.settings_background_reset_all, null, settingsImages::confirmResetAll);
     }
 
     private LinearLayout brightnessRow() {
@@ -211,53 +248,52 @@ public final class SettingsScreen {
         titleRow.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView value = ui.text(string(R.string.settings_background_brightness_value, settings.brightness()), 14, ui.primary, true);
         titleRow.addView(value);
+        prependIcon(titleRow, R.drawable.ic_material_brightness_6);
         controls.addView(titleRow);
-        SeekBar seek = new SeekBar(activity);
-        seek.setContentDescription(string(R.string.settings_background_brightness));
-        seek.setMax(100);
-        seek.setProgress(settings.brightness());
-        seek.setThumbTintList(ColorStateList.valueOf(ui.primary));
-        seek.setProgressTintList(ColorStateList.valueOf(ui.primary));
-        seek.setProgressBackgroundTintList(ColorStateList.valueOf(ui.soft));
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                value.setText(string(R.string.settings_background_brightness_value, progress));
-                if (fromUser) {
-                    settings.setBrightness(progress);
-                    changed(false);
-                }
-            }
-            @Override public void onStartTrackingTouch(SeekBar bar) { }
-            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        Slider seek = ui.slider(R.string.settings_background_brightness, 0, 100, settings.brightness());
+        seek.addOnChangeListener((bar, amount, fromUser) -> {
+            if (!fromUser) return;
+            int progress = Math.round(amount);
+            value.setText(string(R.string.settings_background_brightness_value, progress));
+            settings.setBrightness(progress);
         });
         controls.addView(seek, new LinearLayout.LayoutParams(-1, ui.dp(48)));
         return controls;
     }
 
-    private void addDisplay(LinearLayout list) {
-        LinearLayout card = section(list, R.string.settings_display);
-        toggle(card, R.string.settings_awake, R.string.settings_awake_hint, settings.keepAwake(), settings::setKeepAwake, false);
-        toggle(card, R.string.settings_full_screen, R.string.settings_full_screen_hint, settings.fullScreen(), settings::setFullScreen, false);
-        toggle(card, R.string.settings_status_bar, 0, !settings.hideStatus(), enabled -> settings.setHideStatus(!enabled), false);
-        toggle(card, R.string.settings_navigation_bar, 0, !settings.hideNavigation(), enabled -> settings.setHideNavigation(!enabled), false);
+    private void addAppearance(LinearLayout list) {
+        LinearLayout card = section(list, 0);
         String[] modes = {SettingsStore.SYSTEM, SettingsStore.LIGHT, SettingsStore.DARK};
         String[] labels = strings(R.string.settings_theme_system, R.string.settings_theme_light, R.string.settings_theme_dark);
         int current = SettingsStore.DARK.equals(settings.themeMode()) ? 2
                 : SettingsStore.LIGHT.equals(settings.themeMode()) ? 1 : 0;
-        action(card, R.string.settings_theme, labels[current], () -> choose(R.string.settings_theme, labels, current,
+        action(card, R.drawable.ic_material_palette, R.string.settings_theme, labels[current], () -> choose(R.string.settings_theme, labels, current,
                 picked -> settings.setThemeMode(modes[picked])));
-        toggle(card, R.string.settings_burn_in, R.string.settings_burn_in_hint, settings.burnIn(), settings::setBurnIn, false);
+        action(card, R.drawable.ic_material_text_fields, R.string.font_settings, string(R.string.font_summary), () -> {
+            showFont = true;
+            render(true, false, 0);
+        });
+    }
+
+    private void addDisplay(LinearLayout list) {
+        LinearLayout card = section(list, 0);
+        toggle(card, R.drawable.ic_material_wb_sunny, R.string.settings_awake, R.string.settings_awake_hint, settings.keepAwake(), settings::setKeepAwake, false);
+        toggle(card, R.drawable.ic_material_fullscreen, R.string.settings_full_screen, R.string.settings_full_screen_hint, settings.fullScreen(), settings::setFullScreen, false);
+        toggle(card, R.drawable.ic_material_visibility, R.string.settings_status_bar, 0, !settings.hideStatus(), enabled -> settings.setHideStatus(!enabled), false);
+        toggle(card, R.drawable.ic_material_aspect_ratio, R.string.settings_navigation_bar, 0, !settings.hideNavigation(), enabled -> settings.setHideNavigation(!enabled), false);
+        toggle(card, R.drawable.ic_material_desktop_windows, R.string.settings_burn_in, R.string.settings_burn_in_hint, settings.burnIn(), settings::setBurnIn, false);
     }
 
     interface SwitchChoice { void set(boolean value); }
 
-    private void toggle(LinearLayout card, int title, int summary, boolean checked, SwitchChoice toggle) {
+    private void toggle(LinearLayout card, int icon, int title, int summary, boolean checked, SwitchChoice toggle) {
         String label = string(title);
         String details = summary == 0 ? null : string(summary);
         LinearLayout row = ui.settingRow(label, details);
+        prependIcon(row, icon);
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        row.getChildAt(0).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        Switch control = ui.switchView(details == null ? label : label + "。" + details, checked);
+        row.getChildAt(1).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        MaterialSwitch control = ui.switchView(details == null ? label : label + "。" + details, checked);
         control.setOnCheckedChangeListener((view, value) -> toggle.set(value));
         row.addView(control, new LinearLayout.LayoutParams(-2, ui.dp(48)));
         row.setOnClickListener(view -> control.toggle());
@@ -265,19 +301,37 @@ public final class SettingsScreen {
         addRow(card, row);
     }
 
-    private void toggle(LinearLayout card, int title, int summary, boolean checked, SwitchChoice toggle, boolean rebuild) {
-        toggle(card, title, summary, checked, value -> {
+    private void toggle(LinearLayout card, int icon, int title, int summary, boolean checked, SwitchChoice toggle, boolean rebuild) {
+        toggle(card, icon, title, summary, checked, value -> {
             toggle.set(value);
             changed(rebuild);
         });
     }
 
-    private void action(LinearLayout card, int title, String summary, Runnable selected) {
-        addRow(card, ui.actionRow(string(title), summary, selected));
+    private void action(LinearLayout card, int icon, int title, String summary, Runnable selected) {
+        LinearLayout row = ui.actionRow(string(title), summary, selected);
+        prependIcon(row, icon);
+        addRow(card, row);
+    }
+
+    private void prependIcon(LinearLayout row, int glyph) {
+        boolean accent = (glyph == category.icon || glyph == R.drawable.ic_material_language
+                || glyph == R.drawable.ic_material_text_fields || glyph == R.drawable.ic_material_place);
+        MaterialIcon icon = ui.icon(glyph, accent ? ui.onSoft : ui.onSecondary, accent ? ui.soft : ui.secondary, 9);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38));
+        lp.setMarginEnd(ui.dp(12));
+        row.addView(icon, 0, lp);
     }
 
     void addRow(LinearLayout card, View row) {
-        if (card.getChildCount() > 0) ui.divider(card);
+        if (card.getClipToOutline()) {
+            row.setBackground(row.isClickable() ? ui.clickable(ui.card, 5) : ui.shape(ui.card, 5));
+        }
+        if (card.getChildCount() > 0) {
+            View gap = new View(ui.context);
+            gap.setBackgroundColor(ui.panel);
+            card.addView(gap, new LinearLayout.LayoutParams(-1, ui.dp(2)));
+        }
         card.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -285,16 +339,16 @@ public final class SettingsScreen {
         LinearLayout content = ui.column();
         for (int i = 0; i < options.length; i++) {
             int position = i;
-            LinearLayout option = ui.actionRow(options[i], null, () -> {
+            MaterialRadioButton option = new MaterialRadioButton(ui.context);
+            option.setText(options[i]);
+            option.setChecked(i == current);
+            option.setMinimumHeight(ui.dp(48));
+            option.setOnClickListener(v -> {
                 dismissDialog();
                 onSelected.choose(position);
                 changed(true);
             });
-            if (i == current) {
-                option.setSelected(true);
-                option.setBackground(ui.clickable(ui.soft, 16));
-            }
-            addRow(content, option);
+            content.addView(option);
         }
         appendDialogButton(content, R.string.settings_cancel, false, this::dismissDialog);
         showDialog(string(title), content);
@@ -302,8 +356,7 @@ public final class SettingsScreen {
 
     private void showZonePicker() {
         LinearLayout content = ui.column();
-        EditText input = input(R.string.settings_zone_hint, EditorInfo.IME_ACTION_DONE);
-        content.addView(input);
+        EditText input = input(content, R.string.settings_zone_hint, EditorInfo.IME_ACTION_DONE);
 
         SettingsZones zones = new SettingsZones(activity, ui, settings.zoneId());
         FrameLayout listFrame = new FrameLayout(activity);
@@ -333,8 +386,7 @@ public final class SettingsScreen {
 
     private void showSearch() {
         LinearLayout content = ui.column();
-        EditText input = input(R.string.settings_search_hint, EditorInfo.IME_ACTION_SEARCH);
-        content.addView(input);
+        EditText input = input(content, R.string.settings_search_hint, EditorInfo.IME_ACTION_SEARCH);
         LinearLayout results = ui.column();
         ScrollView resultScroll = ui.scroll(results);
         final Dialog[] owner = new Dialog[1];
@@ -388,16 +440,14 @@ public final class SettingsScreen {
         owner[0] = showDialog(string(R.string.settings_search_region), content);
     }
 
-    private EditText input(int hint, int imeAction) {
-        EditText input = new EditText(activity);
+    private EditText input(LinearLayout content, int hint, int imeAction) {
+        TextInputLayout field = new TextInputLayout(ui.context);
+        field.setHint(hint);
+        TextInputEditText input = new TextInputEditText(field.getContext());
         input.setSingleLine(true);
-        input.setTextColor(ui.ink);
-        input.setHintTextColor(ui.muted);
-        input.setBackgroundTintList(ColorStateList.valueOf(ui.primary));
-        input.setHint(hint);
         input.setImeOptions(imeAction);
-        input.setTextSize(16);
-        input.setMinimumHeight(ui.dp(48));
+        field.addView(input);
+        content.addView(field);
         return input;
     }
 
@@ -407,6 +457,11 @@ public final class SettingsScreen {
         ui.inset(view, 4, 12, 4, 8);
         view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         results.addView(view);
+        if (resource == R.string.settings_search_loading) {
+            LinearProgressIndicator progress = new LinearProgressIndicator(ui.context);
+            progress.setIndeterminate(true);
+            results.addView(progress);
+        }
     }
 
     private void requestLocation() {
@@ -425,6 +480,9 @@ public final class SettingsScreen {
         TextView status = ui.text(string(R.string.settings_location_loading), 15, ui.muted, false);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(status);
+        LinearProgressIndicator progress = new LinearProgressIndicator(ui.context);
+        progress.setIndeterminate(true);
+        content.addView(progress);
         appendDialogButton(content, R.string.settings_cancel, false, this::dismissDialog);
         Dialog owner = showDialog(string(R.string.settings_location), content);
         locationDialog = owner;
@@ -437,6 +495,7 @@ public final class SettingsScreen {
         location.locate(found -> {
             if (!isActive(owner)) return;
             if (found == null) {
+                progress.setVisibility(View.GONE);
                 status.setText(R.string.settings_location_failed);
                 return;
             }
@@ -506,8 +565,8 @@ public final class SettingsScreen {
 
     void changed(boolean rebuild) {
         if (activity.isDestroyed()) return;
-        onChange.run();
         if (rebuild) rebuild();
+        onChange.run();
     }
 
     String string(int id, Object... values) {
@@ -521,6 +580,6 @@ public final class SettingsScreen {
     }
 
     void toast(int message) {
-        Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+        Snackbar.make(ui.context, root, string(message), Snackbar.LENGTH_LONG).show();
     }
 }

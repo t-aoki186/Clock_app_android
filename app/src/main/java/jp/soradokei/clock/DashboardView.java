@@ -1,7 +1,6 @@
 package jp.soradokei.clock;
 
 import android.content.Context;
-import android.content.res.Configuration;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -124,8 +123,7 @@ final class DashboardView extends ScrollView {
             int width = MeasureSpec.getSize(widthMeasureSpec);
             int margin = dp(width >= dp(660) ? 36 : 19);
             int available = Math.max(dp(100), width - 2 * margin);
-            sideBySide = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
-                    && width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
+            sideBySide = width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
             barWidth = Math.min(available, dp(1072));
             panelWidth = sideBySide ? Math.min(dp(410), (int) (barWidth * 0.45f))
                     : Math.min(available, dp(495));

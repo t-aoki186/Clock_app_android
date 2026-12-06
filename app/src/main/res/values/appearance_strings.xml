@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_clock">時計設定</string>
+    <string name="nav_clock_hint">時刻・日付・タイムゾーン</string>
+    <string name="nav_weather">天気設定</string>
+    <string name="nav_weather_hint">地域・更新間隔・温度単位</string>
+    <string name="nav_appearance">外観設定</string>
+    <string name="nav_appearance_hint">配色・フォント・背景</string>
+    <string name="nav_display">ディスプレイ</string>
+    <string name="nav_display_hint">画面点灯・システムバー</string>
+    <string name="nav_about">アプリ情報</string>
+    <string name="nav_about_hint">バージョン・データの出典</string>
+    <string name="app_version">バージョン</string>
+    <string name="font_settings">フォント設定</string>
+    <string name="font_summary">Google Sans Flex · 時刻と日付の書体</string>
+    <string name="font_clock">時刻</string>
+    <string name="font_date">日付・曜日</string>
+    <string name="font_weight">太さ（Weight）</string>
+    <string name="font_slant">傾き（Slant）</string>
+    <string name="font_width">文字幅（Width）</string>
+    <string name="font_reset">この書体を初期値に戻す</string>
+    <string name="font_static">このAndroidではGoogle Sans Flexの標準書体を使用します。可変軸の調整はAndroid 8.0以降で利用できます。</string>
+    <string name="font_preview_time">08:50:26</string>
+    <string name="font_preview_date">2026年12月6日（日曜日）</string>
+</resources>

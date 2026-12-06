@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="SettingsLight" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#00677F</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#C1EDFF</item>
+        <item name="colorOnPrimaryContainer">#003544</item>
+        <item name="colorSecondaryContainer">#D8E6EB</item>
+        <item name="colorOnSecondaryContainer">#2E4852</item>
+        <item name="colorSurface">#F3F8FA</item>
+        <item name="colorSurfaceContainer">#EAF1F4</item>
+        <item name="colorSurfaceContainerHigh">#FFFFFF</item>
+        <item name="colorOnSurface">#142B34</item>
+        <item name="colorOnSurfaceVariant">#435961</item>
+        <item name="colorOutlineVariant">#C2D1D7</item>
+        <item name="colorOutline">#71868F</item>
+        <item name="colorSurfaceContainerHighest">?attr/colorSurfaceContainerHigh</item>
+    </style>
+    <style name="SettingsDark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#63D5FA</item>
+        <item name="colorOnPrimary">#003544</item>
+        <item name="colorPrimaryContainer">#004E62</item>
+        <item name="colorOnPrimaryContainer">#B9EEFF</item>
+        <item name="colorSecondaryContainer">#304A55</item>
+        <item name="colorOnSecondaryContainer">#CFE6EF</item>
+        <item name="colorSurface">#172733</item>
+        <item name="colorSurfaceContainer">#12222E</item>
+        <item name="colorSurfaceContainerHigh">#192A36</item>
+        <item name="colorOnSurface">#DEE8ED</item>
+        <item name="colorOnSurfaceVariant">#B4C4CC</item>
+        <item name="colorOutlineVariant">#31444F</item>
+        <item name="colorOutline">#899DA6</item>
+        <item name="colorSurfaceContainerHighest">?attr/colorSurfaceContainerHigh</item>
+    </style>
+</resources>

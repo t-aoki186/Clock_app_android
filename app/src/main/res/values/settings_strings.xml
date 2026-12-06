@@ -4,7 +4,6 @@
     <string name="settings_back">時計に戻る</string>
     <string name="settings_close">閉じる</string>
     <string name="settings_cancel">キャンセル</string>
-    <string name="settings_clock">時計</string>
     <string name="settings_local_zone">端末のタイムゾーンを使用</string>
     <string name="settings_choose_zone">タイムゾーンを選択</string>
     <string name="settings_zone_hint">都市名または IANA ID</string>
@@ -15,7 +14,6 @@
     <string name="settings_hour_formats">オフにすると12時間表示</string>
     <string name="settings_seconds">秒を表示</string>
     <string name="settings_date">日付と曜日を表示</string>
-    <string name="settings_weather">天気</string>
     <string name="settings_search_region">地域を検索</string>
     <string name="settings_search_hint">例　東京、京都、London</string>
     <string name="settings_search_action">検索</string>
@@ -69,7 +67,6 @@
     <string name="settings_background_reset_all">すべての背景をリセット</string>
     <string name="settings_background_reset_message">共通および天気・時間帯ごとの画像を削除し、背景の表示・アニメーション・明るさを初期設定に戻します。</string>
     <string name="settings_background_reset_button">リセット</string>
-    <string name="settings_display">ディスプレイ</string>
     <string name="settings_awake">画面を常に点灯</string>
     <string name="settings_awake_hint">アプリの使用中に画面を点灯し続けます。</string>
     <string name="settings_full_screen">全画面表示</string>

@@ -5,26 +5,35 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.graphics.drawable.StateListDrawable;
+import android.view.ContextThemeWrapper;
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.materialswitch.MaterialSwitch;
+import com.google.android.material.slider.Slider;
+import com.google.android.material.slider.LabelFormatter;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
+
 import android.widget.TextView;
 
 final class SettingsWidgets {
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    private final Context context;
+    final Context context;
+    final boolean dark;
+    final int panel;
+    final int onSoft;
+    final int secondary;
+    final int onSecondary;
     final int surface;
     final int card;
     final int ink;
@@ -36,16 +45,54 @@ final class SettingsWidgets {
     final int ripple;
 
     SettingsWidgets(Context context, boolean dark) {
-        this.context = context;
-        surface = dark ? 0xff111827 : 0xfff2f5fe;
-        card = dark ? 0xff202a3e : 0xffffffff;
-        ink = dark ? 0xfff4f6ff : 0xff152340;
-        muted = dark ? 0xffbecbe7 : 0xff495b7d;
-        primary = dark ? 0xffbdcaff : 0xff3954ad;
-        onPrimary = dark ? 0xff1c3276 : Color.WHITE;
-        soft = dark ? 0xff303f62 : 0xffe4ebfc;
-        line = dark ? 0xff3b4a6a : 0xffe5e9f5;
-        ripple = dark ? 0x25c9d7ff : 0x20334584;
+        this.dark = dark;
+        this.context = new ContextThemeWrapper(context, dark ? R.style.SettingsDark : R.style.SettingsLight);
+        surface = color(com.google.android.material.R.attr.colorSurface);
+        panel = color(com.google.android.material.R.attr.colorSurfaceContainer);
+        card = color(com.google.android.material.R.attr.colorSurfaceContainerHigh);
+        ink = color(com.google.android.material.R.attr.colorOnSurface);
+        muted = color(com.google.android.material.R.attr.colorOnSurfaceVariant);
+        primary = color(androidx.appcompat.R.attr.colorPrimary);
+        onPrimary = color(com.google.android.material.R.attr.colorOnPrimary);
+        soft = color(com.google.android.material.R.attr.colorPrimaryContainer);
+        onSoft = color(com.google.android.material.R.attr.colorOnPrimaryContainer);
+        secondary = color(com.google.android.material.R.attr.colorSecondaryContainer);
+        onSecondary = color(com.google.android.material.R.attr.colorOnSecondaryContainer);
+        line = color(com.google.android.material.R.attr.colorOutlineVariant);
+        ripple = androidx.core.graphics.ColorUtils.setAlphaComponent(primary, 36);
+    }
+
+    private int color(int attribute) {
+        return MaterialColors.getColor(context, attribute, "Settings");
+    }
+
+    MaterialIcon icon(int resource, int color, int fill, int inset) {
+        MaterialIcon icon = new MaterialIcon(context, resource, inset);
+        icon.setColorFilter(color);
+        icon.setBackground(shape(fill, 50));
+        return icon;
+    }
+
+    Slider slider(int label, int min, int max, int value) {
+        Slider slider = new Slider(context);
+        slider.setValueFrom(min);
+        slider.setValueTo(max);
+        slider.setStepSize(1);
+        slider.setValue(value);
+        slider.setTickVisible(false);
+        slider.setLabelBehavior(LabelFormatter.LABEL_GONE);
+        slider.setContentDescription(context.getString(label));
+        return slider;
+    }
+
+    MaterialButton backButton(int label, int tint, Runnable action) {
+        MaterialButton back = new MaterialButton(context, null,
+                com.google.android.material.R.attr.materialIconButtonStyle);
+        back.setIconResource(R.drawable.ic_material_arrow_back);
+        back.setIconTint(ColorStateList.valueOf(tint));
+        back.setContentDescription(context.getString(label));
+        back.setOnClickListener(v -> action.run());
+        return back;
     }
 
     int dp(float value) {
@@ -103,14 +150,14 @@ final class SettingsWidgets {
     }
 
     Button button(CharSequence label, boolean filled, Runnable action) {
-        Button button = new Button(context);
+        MaterialButton button = new MaterialButton(context);
         button.setAllCaps(false);
         button.setTypeface(MEDIUM);
         button.setTextSize(14);
         button.setTextColor(filled ? onPrimary : primary);
         button.setText(label);
-        button.setBackground(clickable(filled ? primary : soft, 24));
-        button.setStateListAnimator(null);
+        button.setBackgroundTintList(ColorStateList.valueOf(filled ? primary : soft));
+        button.setCornerRadius(dp(24));
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setMinimumHeight(dp(48));
@@ -147,47 +194,21 @@ final class SettingsWidgets {
         return row;
     }
 
-    Switch switchView(CharSequence label, boolean checked) {
-        Switch toggle = new Switch(context);
-        toggle.setTextOn("");
-        toggle.setTextOff("");
-        toggle.setShowText(false);
+    MaterialSwitch switchView(CharSequence label, boolean checked) {
+        MaterialSwitch toggle = new MaterialSwitch(context);
         toggle.setChecked(checked);
         toggle.setContentDescription(label);
-        Drawable thumb = toggle.getThumbDrawable();
-        Drawable track = toggle.getTrackDrawable();
-        if (thumb != null) thumb.mutate().setTintList(tints(onPrimary, muted));
-        if (track != null) track.mutate().setTintList(tints(primary, line));
         return toggle;
     }
 
-    private static ColorStateList tints(int checked, int unchecked) {
-        return new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{checked, unchecked});
-    }
-
     Dialog createDialog(CharSequence title, LinearLayout content) {
-        Dialog dialog = new Dialog(context);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout panel = column();
-        inset(panel, 20, 16, 20, 16);
-        TextView header = text(title, 23, ink, true);
-        heading(header);
-        inset(header, 0, 0, 0, 10);
-        panel.addView(header);
-        if (content.getParent() instanceof ViewGroup) ((ViewGroup) content.getParent()).removeView(content);
-        panel.addView(content, new LinearLayout.LayoutParams(-1, -2));
-        ScrollView viewport = scroll(panel);
-        viewport.setBackground(shape(card, 28));
-        viewport.setClipToOutline(true);
-        viewport.setVerticalScrollBarEnabled(false);
-        dialog.setContentView(viewport);
-        return dialog;
+        inset(content, 24, 12, 24, 16);
+        return new MaterialAlertDialogBuilder(context).setTitle(title).setView(scroll(content)).create();
     }
 
     void show(Dialog dialog) {
         Window window = dialog.getWindow();
         if (window == null) return;
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         dialog.show();

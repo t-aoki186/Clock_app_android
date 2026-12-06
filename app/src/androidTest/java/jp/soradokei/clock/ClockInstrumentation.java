@@ -16,10 +16,12 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class ClockInstrumentation extends Instrumentation {
     private boolean liveWeather;
+    private boolean captureUi;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         liveWeather = arguments != null && "true".equals(arguments.getString("live_weather"));
+        captureUi = arguments != null && "true".equals(arguments.getString("capture_ui"));
         start();
     }
 
@@ -33,7 +35,7 @@ public final class ClockInstrumentation extends Instrumentation {
             SettingsChecks.run(context);
             verifyDashboard(context);
             if (liveWeather) verifyLiveWeather(context);
-            report.putString("stream", "\nPASS: weather, backgrounds, settings, dashboard navigation\n"
+            report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation\n"
                     + (liveWeather ? "PASS: live Open-Meteo forecast and geocoding HTTPS\n" : ""));
             finish(Activity.RESULT_OK, report);
         } catch (Throwable failure) {
@@ -71,15 +73,27 @@ public final class ClockInstrumentation extends Instrumentation {
                 View settingsButton = findContentDescription(decor, activity.getString(R.string.dashboard_settings));
                 require(settingsButton != null && settingsButton.performClick(), "settings button should be actionable");
                 require(!textVisible(decor, clock.time(time)), "dashboard should be hidden during settings");
-                activity.onBackPressed();
-                require(textVisible(decor, clock.time(time)), "back should restore the dashboard");
+                AppearanceChecks.run(activity);
+
             } catch (Throwable error) {
                 failure.set(error);
-            } finally {
-                activity.finish();
             }
         });
-        if (failure.get() != null) throw failure.get();
+        try {
+            if (failure.get() != null) throw failure.get();
+            AppearanceChecks.verifyLive(this, activity, captureUi);
+            runOnMainSync(activity::onBackPressed);
+            runOnMainSync(() -> {
+                View decor = activity.getWindow().getDecorView();
+                if (findContentDescription(decor, activity.getString(R.string.dashboard_settings)) == null
+                        || !textVisible(decor, activity.getString(WeatherKind.SNOW.labelRes()))) {
+                    failure.set(new AssertionError("back should restore the dashboard"));
+                }
+            });
+            if (failure.get() != null) throw failure.get();
+        } finally {
+            runOnMainSync(activity::finish);
+        }
     }
 
     private static boolean textVisible(View view, String text) {

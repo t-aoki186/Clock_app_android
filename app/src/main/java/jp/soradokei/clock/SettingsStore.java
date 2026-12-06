@@ -47,6 +47,24 @@ public final class SettingsStore {
     public boolean showDate() { return values.getBoolean("date", true); }
     public void setShowDate(boolean enabled) { put("date", enabled); }
 
+    private String fontKey(boolean date, ClockFont axis) {
+        return (date ? "font_date_" : "font_time_") + axis.tag;
+    }
+
+    int fontValue(boolean date, ClockFont axis) {
+        return axis.clamp(values.getInt(fontKey(date, axis), axis.normal));
+    }
+
+    void setFontValue(boolean date, ClockFont axis, int value) {
+        values.edit().putInt(fontKey(date, axis), axis.clamp(value)).apply();
+    }
+
+    void resetFont(boolean date) {
+        SharedPreferences.Editor edit = values.edit();
+        for (ClockFont axis : ClockFont.values()) edit.remove(fontKey(date, axis));
+        edit.apply();
+    }
+
     public Region region() {
         String name = values.getString("region_name", null);
         if (name == null) return Region.DEFAULT;

@@ -89,6 +89,7 @@ public final class MainActivity extends Activity {
         applySettings();
         if (state != null && state.getBoolean("settings_open")) {
             openSettings();
+            settingsScreen.restore(state);
             settingsScreen.restorePendingImageSlot(state.getString("image_slot"));
         }
     }
@@ -141,12 +142,17 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("settings_open", settingsScreen != null);
-        if (settingsScreen != null) state.putString("image_slot", settingsScreen.pendingImageSlot());
+        if (settingsScreen != null) {
+            state.putString("image_slot", settingsScreen.pendingImageSlot());
+            settingsScreen.save(state);
+        }
         super.onSaveInstanceState(state);
     }
 
     @Override public void onBackPressed() {
-        if (settingsScreen != null) closeSettings();
+        if (settingsScreen != null) {
+            if (!settingsScreen.navigateUp()) closeSettings();
+        }
         else super.onBackPressed();
     }
 
@@ -167,7 +173,8 @@ public final class MainActivity extends Activity {
 
     private void openSettings() {
         if (settingsScreen != null) return;
-        settingsScreen = new SettingsScreen(this, settings, images, repository, this::closeSettings, this::applySettings);
+        settingsScreen = new SettingsScreen(this, settings, images, repository, this::closeSettings,
+                this::applySettings, () -> dashboard.clock.applyFonts(settings));
         settingsLayer.addView(settingsScreen.view(), fill());
         dashboard.setVisibility(View.INVISIBLE);
         settingsLayer.setVisibility(View.VISIBLE);
@@ -201,7 +208,7 @@ public final class MainActivity extends Activity {
         repository.setRegion(selected);
         repository.setIntervalMinutes(settings.refreshMinutes());
         dark = settings.darkMode(this);
-        settingsLayer.setBackgroundColor(dark ? 0xff111827 : 0xfff2f5fe);
+        if (settingsScreen != null) settingsLayer.setBackgroundColor(settingsScreen.surfaceColor());
         dashboard.showColors(!dark && !settings.backgroundEnabled(), dark);
         applyWindow();
         configureClock();
@@ -219,6 +226,7 @@ public final class MainActivity extends Activity {
     }
 
     private void configureClock() {
+        dashboard.clock.applyFonts(settings);
         dashboard.clock.configure(settings.clockZone(), settings.use24Hour(), settings.showSeconds(), settings.showDate());
     }
 

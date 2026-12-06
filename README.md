@@ -4,9 +4,9 @@ Android 5.0（API 21）以上のスマートフォン・タブレット向けの
 
 ## 技術スタック
 
-- ネイティブ Android、Java 11、Android 標準 Views と Canvas。実行時の外部ライブラリはありません。
+- ネイティブ Android、Java 11、Android Views と Canvas。設定画面のUIには Material Components for Android 1.13.0 とその AndroidX 依存関係を使用します。
 - `minSdk 21`、`targetSdk 35`、`compileSdk 37`。Gradle 9.3.1、Android Gradle Plugin 9.1.1。現行 Flutter は API 24 以上をサポートし、現行 Compose も API 21 を対象外としているため、API 21 で動くネイティブ構成を選びました。[Flutter の対応表](https://docs.flutter.dev/reference/supported-platforms)・[Compose の最低 API 変更](https://developer.android.com/blog/posts/now-in-android-121)・[AGP 9.1.1 の互換性](https://developer.android.com/build/releases/agp-9-1-0-release-notes)
-- Material 3 Expressive の大きな表示書体、色、非対称なシェイプ、モーション、グループ化された設定を API 21 で使える Views で表現しています。[Material Design 3](https://m3.material.io/)
+- 設定画面は横画面の2ペイン構成です。左にカテゴリ、右に操作項目を配置します。各ペインは独立してスクロールでき、狭いウィンドウではナビゲーションをアイコン表示に切り替えます。Material 1.13 の公式スライダー、スイッチ、ボタン、テキストフィールド、ダイアログなどと、テーマの配色を参照するグループ化リストを使用します。Expressive テーマを提供する 1.14 は API 23 以上が必要なため、API 21 対応の 1.13 を採用しました。[Material のリリースノート](https://github.com/material-components/material-components-android/releases)
 - アプリ内のアイコンには Google の Material Icons Round を採用し、API 21 で使える VectorDrawable として同梱しています。アイコンのライセンスは Apache License 2.0 です。[Material Icons ガイド](https://developers.google.com/fonts/docs/material_icons)・[配布元](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7)
 - `SharedPreferences` に設定と天気キャッシュを保存します。画像はアプリ専用の `files/backgrounds/` に保存します。時計の IANA タイムゾーンおよび夏時間の規則には Android のタイムゾーンデータを使用します。
 
@@ -19,13 +19,15 @@ app/
     AndroidManifest.xml
     java/jp/soradokei/clock/
       MainActivity.java、Dashboard*.java       画面構成・ライフサイクル
-      ClockPanel.java、ClockFormats.java       時計表示・時刻書式
+      ClockPanel.java、ClockFormats.java、ClockFont.java、FittedClockText.java  時計表示・書式・フォント
+      FontEditor.java、SettingsPanes.java、SettingsCategory.java  フォント編集・設定ナビゲーション
       WeatherPanel.java、WeatherSnapshot.java  天気表示・昼夜判定
       WeatherRepository.java、WeatherCache.java  更新制御・地域別キャッシュ
       WeatherClient.java、WeatherHttp.java、WeatherTls.java、WeatherGeocoding.java  予報・通信・地域検索
       Background*.java                       背景・描画・画像保存
       Settings*.java、LocationRegionHelper.java  設定・永続化・位置情報
-    res/                                      日本語の文言・アイコン・証明書
+    assets/fonts/、assets/licenses/            同梱フォント・ライセンス表記
+    res/                                      日本語の文言・テーマ・アイコン・証明書
   src/androidTest/                            計装テスト・起動確認
 gradle/wrapper/                               Gradle の固定バージョン
 tests/                                        JDK だけで実行する時計テスト
@@ -51,6 +53,20 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 配布向け APK は `:app:assembleRelease` で生成でき、既定では `app/build/outputs/apk/release/app-release-unsigned.apk` になります。端末への配布時は Android Studio の **Generate Signed Bundle / APK** または `apksigner` で自分の鍵を使って署名してください。[Android アプリへの署名](https://developer.android.com/studio/publish/app-signing)
 
+## 時計の書体と画面方向
+
+「設定 → 外観設定 → フォント設定」で「時刻」と「日付・曜日」を切り替え、太さ・傾き・文字幅を個別に設定できます。上部のプレビューはスクロール中も表示されます。「この書体を初期値に戻す」は選択中の対象だけをリセットします。
+
+| フォント軸 | 範囲 | 初期値 |
+| --- | --- | --- |
+| 太さ（wght） | 1〜1000 | 400 |
+| 傾き（slnt） | −10〜0 | 0 |
+| 文字幅（wdth） | 25〜151 | 100 |
+
+- Google Fonts 公式配布の Google Sans Flex を同梱しています。元の TTF の SHA-256 は `a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba` です。上記はファイルの `fvar` の値です。残りの軸は `opsz=18`、`ROND=0` を使用します。日本語の漢字や仮名など未収録の文字は Android のフォールバック書体で表示します。これらの字形は Google Sans Flex の調整対象外です。[Google Fonts](https://fonts.google.com/specimen/Google+Sans+Flex)・[書体とライセンス](https://github.com/googlefonts/googlesans-flex)
+- Android 8.0（API 26）以降では TextView の可変軸 API を使用します。API 21〜25 は全軸を初期値で固定した静的 TTF を読み込み、調整スライダーを無効にします。再生成には fontTools の `fonttools varLib.instancer google_sans_flex.ttf wght=400 slnt=0 wdth=100 opsz=18 ROND=0 -o google_sans_regular.ttf` を使用できます。通常の APK ビルドに Python は不要です。[Android の可変軸 API](https://developer.android.com/reference/android/widget/TextView#setFontVariationSettings(java.lang.String))
+- 起動時から単一 Activity に `sensorLandscape` を指定し、端末の自動回転設定にかかわらず左右の横向きを要求します。大画面端末の互換モード、マルチウィンドウ、メーカー設定などでは OS が向きやウィンドウ寸法を決めることがあります。端末の画像選択画面とブラウザの方向は各アプリが制御します。[Android の画面方向](https://developer.android.com/guide/topics/manifest/activity-element#screen)
+
 ## 天気 API とデータの扱い
 
 - Forecast API は `api.open-meteo.com/v1/forecast` へ HTTPS GET を送信します。現在の気温と WMO 天気コード、時間ごとの降水確率、日ごとの最高・最低気温と日の出・日の入りを取得します。降水確率は取得した現在値を含む時間帯の値です。気温は摂氏で保存し、華氏を選ぶと表示時に変換します。更新時刻は取得に成功した時点を対象地域の現地時刻で表示します。[Forecast API](https://open-meteo.com/en/docs)
@@ -62,7 +78,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 背景の変更と追加
 
-- 設定の「背景」から端末内の画像を選択し、プレビューできます。背景は天気・昼夜に一致する個別画像、共通画像、内蔵グラデーションの順に選ばれます。自動切り替えを無効にした場合は共通画像か固定背景を使用します。天気アニメーションの設定は画像の指定と独立しています。
+- 「設定 → 外観設定 → 背景」から端末内の画像を選択し、プレビューできます。背景は天気・昼夜に一致する個別画像、共通画像、内蔵グラデーションの順に選ばれます。自動切り替えを無効にした場合は共通画像か固定背景を使用します。天気アニメーションの設定は画像の指定と独立しています。
 - 画像は最大64 MiBの入力を受け付け、最長辺を約1,920ピクセル以下に縮小して保存します。表示は中央を基準にトリミングします。元画像を選べる形式は OS と端末の画像デコーダーが対応する形式です。
 - 内蔵背景を変えるには `BackgroundPalette.java` の昼夜別カラーを編集します。天気種別を追加する場合は `WeatherKind.java` で WMO コードに対応付け、`BackgroundPalette.java` と `BackgroundEffects.java` に配色と描画を追加します。`WeatherPanel.java` のアイコンの割り当て、`weather_strings.xml` の文言、背景・天気のテストも更新します。
 - 描画順はグラデーション／画像、天気エフェクト、コントラスト用オーバーレイ、時計・天気、操作 UI です。時計の更新とエフェクトの描画を分け、エフェクトは Android 6.0 以下では最大24 fps、その他では最大30 fps に抑えます。
@@ -81,9 +97,11 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb shell am instrument -w jp.soradokei.clock.test/jp.soradokei.clock.ClockInstrumentation
 ```
 
-計装テストは14種類の背景、画像の優先順位・永続化・リセット、天気 JSON と地域別キャッシュ、設定、デバッグ起動と画面遷移を確認します。時計の書式・夏時間・更新境界は JDK 単体でもテストできます。
+計装テストは14種類の背景、画像の優先順位・永続化・リセット、天気 JSON と地域別キャッシュ、設定、横画面指定、設定カテゴリ・書体編集の遷移、OSごとのフォント軸・極端な値での時計表示、デバッグ起動を確認します。時計の書式・夏時間・更新境界は JDK 単体でもテストできます。
 
 接続互換性を確認する場合は、同じ計装テストを `adb shell am instrument -w -e live_weather true jp.soradokei.clock.test/jp.soradokei.clock.ClockInstrumentation` で実行します。このオプションでは Open-Meteo の予報と地域検索の実際の HTTPS 応答も確認します。
+
+表示の確認用に `-e capture_ui true` を付けると、デバッグアプリのキャッシュに `ui-settings.png`、`ui-appearance.png`、`ui-font.png`、`ui-clock.png` を保存します。選択中のテーマと端末のウィンドウサイズで描画されます。
 
 ```powershell
 New-Item -ItemType Directory -Force build/host-tests

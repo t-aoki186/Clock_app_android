@@ -22,5 +22,5 @@
     <string name="dashboard_weather_source" translatable="false">Open-Meteo</string>
     <string name="dashboard_percentage" translatable="false">%1$s%%</string>
     <string name="clock_locale_tag">ja-JP</string>
-    <string name="clock_date_pattern">M月d日 EEEE</string>
+    <string name="clock_date_pattern">yyyy年M月d日 EEEE</string>
 </resources>

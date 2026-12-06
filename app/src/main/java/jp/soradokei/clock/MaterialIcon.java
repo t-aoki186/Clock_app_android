@@ -1,10 +1,10 @@
 package jp.soradokei.clock;
 
 import android.content.Context;
-import android.widget.ImageView;
+import androidx.appcompat.widget.AppCompatImageView;
 
 /** A decorative Material icon tinted by its parent component. */
-final class MaterialIcon extends ImageView {
+final class MaterialIcon extends AppCompatImageView {
     private int iconResource;
 
     MaterialIcon(Context context, int resource, int insetDp) {

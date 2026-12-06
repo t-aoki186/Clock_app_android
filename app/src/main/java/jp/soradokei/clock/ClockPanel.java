@@ -1,8 +1,6 @@
 package jp.soradokei.clock;
 
 import android.content.Context;
-import android.graphics.Typeface;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -12,17 +10,16 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 final class ClockPanel extends LinearLayout {
-    private final TextView time;
-    private final TextView seconds;
+    private final FittedClockText time;
+    private final FittedClockText seconds;
     private final TextView period;
-    private final TextView date;
+    private final FittedClockText date;
     private final Locale locale;
     private ClockFormats formats;
     private String zoneId;
     private boolean use24Hour;
     private boolean showSeconds;
     private boolean showDate;
-    private float clockSize;
     private long lastMinute = Long.MIN_VALUE;
 
     ClockPanel(Context context) {
@@ -35,31 +32,21 @@ final class ClockPanel extends LinearLayout {
         LinearLayout digits = new LinearLayout(context);
         digits.setGravity(Gravity.CENTER);
         digits.setClipChildren(false);
-        time = DashboardStyle.text(context, 100, Typeface.create("sans-serif-light", Typeface.NORMAL));
-        time.setLetterSpacing(-0.066f);
-        time.setGravity(Gravity.CENTER);
-        time.setSingleLine(true);
-        time.setTextDirection(View.TEXT_DIRECTION_LTR);
-        digits.addView(time, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        time = new FittedClockText(context, 4);
+        digits.addView(time, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, 1));
         LinearLayout suffix = new LinearLayout(context);
         suffix.setOrientation(VERTICAL);
         suffix.setGravity(Gravity.CENTER);
         LayoutParams suffixParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         suffixParams.leftMargin = DashboardStyle.dp(context, 10);
         digits.addView(suffix, suffixParams);
-        seconds = DashboardStyle.text(context, 24, DashboardStyle.MEDIUM);
-        seconds.setGravity(Gravity.CENTER);
-        // Hold the same width for 00 through 59 even on fonts with proportional figures.
-        int suffixWidth = DashboardStyle.dp(context, 43 * Math.min(1.55f,
-                getResources().getConfiguration().fontScale));
-        suffix.addView(seconds, new LayoutParams(suffixWidth, LayoutParams.WRAP_CONTENT));
+        seconds = new FittedClockText(context, 2);
+        suffix.addView(seconds, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         period = DashboardStyle.text(context, 13, DashboardStyle.MEDIUM);
         period.setGravity(Gravity.CENTER);
         suffix.addView(period);
-        addView(digits);
-        date = DashboardStyle.text(context, 17, DashboardStyle.MEDIUM);
-        date.setLetterSpacing(0.075f);
-        date.setGravity(Gravity.CENTER);
+        addView(digits, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        date = new FittedClockText(context, 0);
         LayoutParams dateParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         dateParams.topMargin = DashboardStyle.dp(context, 12);
         addView(date, dateParams);
@@ -88,6 +75,12 @@ final class ClockPanel extends LinearLayout {
         seconds.setTextColor(accent);
     }
 
+    void applyFonts(SettingsStore settings) {
+        ClockFont.apply(time, settings, false);
+        ClockFont.apply(seconds, settings, false);
+        ClockFont.apply(date, settings, true);
+    }
+
     void tick(long millis) {
         if (formats == null) return;
         if (showSeconds) DashboardStyle.updateText(seconds, formats.seconds(millis));
@@ -102,13 +95,9 @@ final class ClockPanel extends LinearLayout {
 
     void fit(int widthPx, boolean sideBySide) {
         float density = getResources().getDisplayMetrics().density;
-        float width = widthPx / density;
-        float scale = Math.min(1.35f, getResources().getConfiguration().fontScale);
-        float allowance = (showSeconds || !use24Hour) ? 65 * scale : 20;
-        float size = Math.max(25, Math.min(sideBySide ? 146 : 174, (width - allowance) / 2.42f));
-        if (clockSize != size) {
-            clockSize = size;
-            time.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size);
-        }
+        float scale = getResources().getConfiguration().fontScale;
+        time.maximum(Math.min((sideBySide ? 146 : 174) * density, widthPx * 0.43f));
+        seconds.maximum(Math.min(25 * density * scale, widthPx * 0.11f));
+        date.maximum(18 * density * scale);
     }
 }
