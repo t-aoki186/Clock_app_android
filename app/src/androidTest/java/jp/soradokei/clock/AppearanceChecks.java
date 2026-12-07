@@ -134,6 +134,8 @@ final class AppearanceChecks {
                 if (adjustable) require(time.getFontVariationSettings().contains("'wdth' " + adjusted),
                         "dashboard width after returning");
                 if (capture) saveScreen(activity, "clock");
+                activity.findViewById(R.id.dashboard).performLongClick();
+                if (capture) saveScreen(activity, "controls");
                 View settings = match(decor, v -> activity.getString(R.string.dashboard_settings).contentEquals(
                         v.getContentDescription() == null ? "" : v.getContentDescription()));
                 require(settings != null && settings.performClick(), "open settings again");

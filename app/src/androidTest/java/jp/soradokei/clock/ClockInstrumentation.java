@@ -79,6 +79,12 @@ public final class ClockInstrumentation extends Instrumentation {
                         com.google.android.material.loadingindicator.LoadingIndicator, "official loading indicator visible");
                 dashboard.showRefreshing(false, false);
                 require(indicator.getVisibility() == View.GONE, "completed request hides loading indicator");
+                require(!settingsButton.isShown(), "controls hidden by default");
+                dashboard.performLongClick();
+                require(settingsButton.isShown(), "long press reveals controls");
+                activity.onBackPressed();
+                require(!settingsButton.isShown(), "back dismisses controls");
+                dashboard.performLongClick();
                 require(settingsButton != null && settingsButton.performClick(), "settings button should be actionable");
                 require(!textVisible(decor, clock.time(time)), "dashboard should be hidden during settings");
                 AppearanceChecks.run(activity);

@@ -179,8 +179,7 @@ final class WeatherPanel extends LinearLayout {
         }
     }
 
-    void setColors(int foreground, int secondary, int surface) {
-        setBackgroundColor(surface);
+    void setColors(int foreground, int secondary) {
         locationPin.setColorFilter(secondary);
         weatherIcon.setColorFilter(foreground);
         feelsLike.setTextColor(foreground);

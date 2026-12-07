@@ -226,7 +226,7 @@ public final class BackgroundView extends FrameLayout {
                 paint.setShader(null);
                 paint.setColor(darkTheme ? 0xFF15141E : 0xFFF4F0F9);
                 paint.setAlpha(alpha);
-                canvas.drawRect(0, 0, canvas.getWidth(), canvas.getHeight(), paint);
+                canvas.drawPaint(paint);
                 return;
             }
             paint.setColor(0xFFFFFFFF);
@@ -238,9 +238,9 @@ public final class BackgroundView extends FrameLayout {
             }
             if (gradient == null) return;
             paint.setShader(gradient);
-            canvas.drawRect(0, 0, canvas.getWidth(), canvas.getHeight(), paint);
+            canvas.drawPaint(paint);
             paint.setShader(glow);
-            canvas.drawRect(0, 0, canvas.getWidth(), canvas.getHeight(), paint);
+            canvas.drawPaint(paint);
             paint.setShader(null);
         }
     }
@@ -256,7 +256,9 @@ public final class BackgroundView extends FrameLayout {
         }
 
         void render(boolean enabled, boolean photo, int brightness) {
-            if (this.enabled == enabled && this.photo == photo && this.brightness == brightness) return;
+            if (this.enabled == enabled && this.photo == photo && this.brightness == brightness) {
+                return;
+            }
             this.enabled = enabled;
             this.photo = photo;
             this.brightness = Math.max(0, Math.min(100, brightness));

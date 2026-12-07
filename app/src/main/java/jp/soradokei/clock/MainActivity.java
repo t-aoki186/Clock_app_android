@@ -76,6 +76,7 @@ public final class MainActivity extends Activity {
         root.addView(background, fill());
         dashboard = new DashboardView(this, this::refreshWeather, this::openSettings);
         root.addView(dashboard, fill());
+        root.addView(dashboard.controls, fill());
         settingsLayer = new FrameLayout(this);
         settingsLayer.setVisibility(View.GONE);
         root.addView(settingsLayer, fill());
@@ -107,6 +108,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onStop() {
+        dashboard.dismissControls();
         started = false;
         unregisterReceiver(clockChanges);
         main.removeCallbacks(clockTick);
@@ -153,7 +155,7 @@ public final class MainActivity extends Activity {
         if (settingsScreen != null) {
             if (!settingsScreen.navigateUp()) closeSettings();
         }
-        else super.onBackPressed();
+        else if (!dashboard.dismissControls()) super.onBackPressed();
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
