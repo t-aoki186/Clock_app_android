@@ -3,17 +3,17 @@ plugins {
 }
 
 android {
-    namespace = 'jp.soradokei.clock'
+    namespace = 'jp.atserver186.clockweather'
     compileSdk = 37
     enableKotlin = false
 
     defaultConfig {
-        applicationId = 'jp.soradokei.clock'
+        applicationId = 'jp.atserver186.clockweather'
         minSdk = 21
         targetSdk = 35
         versionCode = 6
         versionName = '1.2.1'
-        testInstrumentationRunner = 'jp.soradokei.clock.ClockInstrumentation'
+        testInstrumentationRunner = 'jp.atserver186.clockweather.ClockInstrumentation'
     }
 
     compileOptions {

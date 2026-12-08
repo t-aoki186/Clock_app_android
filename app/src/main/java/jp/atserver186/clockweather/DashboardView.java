@@ -1,0 +1,214 @@
+package jp.atserver186.clockweather;
+
+import android.content.Context;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.view.LayoutInflater;
+
+final class DashboardView extends ScrollView {
+    final ClockPanel clock;
+    final WeatherPanel weather;
+    final FrostedControls controls;
+    private final android.view.GestureDetector gestures;
+    private boolean consumeGesture;
+    private final View refreshIndicator;
+    private final MaterialIcon refreshIcon;
+    private final MaterialIcon settingsIcon;
+    private final FrameLayout refresh;
+    private final FrameLayout settings;
+    private final LinearLayout toolbar;
+    private final Layout layout;
+    private Boolean light;
+    private boolean dark;
+
+    DashboardView(Context context, Runnable refreshWeather, Runnable openSettings, Runnable openDemo) {
+        super(context);
+        setId(R.id.dashboard);
+        setFillViewport(true);
+        setClipToPadding(false);
+        setVerticalScrollBarEnabled(false);
+        setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
+        toolbar = new LinearLayout(context);
+        toolbar.setGravity(Gravity.CENTER);
+        controls = new FrostedControls(context);
+        controls.addView(toolbar, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        controls.setOnClickListener(v -> dismissControls());
+        controls.setContentDescription(context.getString(R.string.dashboard_close_controls));
+        setOnLongClickListener(v -> {
+            controls.show();
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            return true;
+        });
+        gestures = new android.view.GestureDetector(context, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public void onLongPress(android.view.MotionEvent event) {
+                if (!isShown() || !isAttachedToWindow()) return;
+                android.view.MotionEvent cancel = android.view.MotionEvent.obtain(event);
+                cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                DashboardView.super.dispatchTouchEvent(cancel);
+                cancel.recycle();
+                consumeGesture = true;
+                performLongClick();
+            }
+        });
+        refreshIcon = new MaterialIcon(context, R.drawable.ic_material_refresh, 12);
+        settingsIcon = new MaterialIcon(context, R.drawable.ic_material_settings, 12);
+        refresh = addButton(refreshIcon, R.string.dashboard_refresh, refreshWeather);
+        refreshIndicator = LayoutInflater.from(context).inflate(R.layout.weather_refresh_indicator, refresh, false);
+        // Lollipop dispatches XML visibility changes before the indicator creates its drawable.
+        refreshIndicator.setVisibility(GONE);
+        settings = addButton(settingsIcon, R.string.dashboard_settings, openSettings);
+        MaterialIcon demoIcon = new MaterialIcon(context, R.drawable.ic_material_preview, 12);
+        demoIcon.setColorFilter(0xffffffff);
+        addButton(demoIcon, R.string.dashboard_demo, openDemo)
+                .setBackground(DashboardStyle.button(context, 0xd4313c50, 0xffffffff, 24));
+
+        clock = new ClockPanel(context);
+        weather = new WeatherPanel(context);
+        layout = new Layout(context);
+        layout.addView(refreshIndicator);
+        layout.addView(clock);
+        layout.addView(weather);
+        addView(layout, new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+    }
+
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) consumeGesture = false;
+        gestures.onTouchEvent(event);
+        return consumeGesture || super.dispatchTouchEvent(event);
+    }
+
+    boolean dismissControls() {
+        if (controls.getVisibility() != VISIBLE) return false;
+        controls.hide();
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        return true;
+    }
+
+    private FrameLayout addButton(MaterialIcon icon, int label, Runnable action) {
+        FrameLayout button = new FrameLayout(getContext());
+        button.addView(icon, new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        android.widget.TextView caption = DashboardStyle.text(getContext(), 14, DashboardStyle.MEDIUM);
+        caption.setText(label);
+        caption.setGravity(Gravity.CENTER);
+        caption.setTextColor(label == R.string.dashboard_settings ? 0xff24284b : 0xffffffff);
+        caption.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams textParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        textParams.bottomMargin = dp(8);
+        button.addView(caption, textParams);
+        button.setContentDescription(getContext().getString(label));
+        button.setFocusable(true);
+        button.setOnClickListener(view -> { dismissControls(); action.run(); });
+        if (android.os.Build.VERSION.SDK_INT >= 26) button.setTooltipText(getContext().getString(label));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(110), dp(80), 1f);
+        params.setMarginStart(dp(8));
+        toolbar.addView(button, params);
+        return button;
+    }
+
+    void showColors(boolean lightSurface, boolean darkMode) {
+        if (light != null && light == lightSurface && dark == darkMode) return;
+        light = lightSurface;
+        dark = darkMode;
+        int foreground = lightSurface ? 0xff182445 : 0xfff5f4fe;
+        int secondary = lightSurface ? 0xff3d4971 : 0xffdce4f9;
+        int accent = lightSurface ? 0xff424d91 : darkMode ? 0xffded3ff : 0xffffe1ac;
+        int fill = 0xd4313c50;
+        refreshIcon.setColorFilter(0xffffffff);
+        refresh.setBackground(DashboardStyle.button(getContext(), fill, foreground, 24));
+        settingsIcon.setColorFilter(lightSurface ? 0xff242d58 : 0xff24284b);
+        settings.setBackground(DashboardStyle.button(getContext(), lightSurface ? 0xffc8d2fc : 0xffdce4ff, foreground, 17));
+        clock.setColors(foreground, secondary, accent);
+        weather.setColors(foreground, secondary);
+    }
+
+    void showRefreshing(boolean loading, boolean demo) {
+        refresh.setEnabled(!loading && !demo);
+        refresh.setAlpha(demo ? 0.57f : 1f);
+        refresh.setContentDescription(getContext().getString(loading
+                ? R.string.dashboard_weather_loading : R.string.dashboard_refresh));
+        refreshIndicator.setVisibility(loading ? VISIBLE : GONE);
+    }
+
+    void shift(int xDp, int yDp) {
+        float x = dp(xDp);
+        float y = dp(yDp);
+        clock.animate().translationX(x).translationY(y).setDuration(650).start();
+        weather.animate().translationX(x).translationY(y).setDuration(650).start();
+    }
+
+    void stopMotion() {
+        clock.animate().cancel();
+        weather.animate().cancel();
+    }
+
+    private int dp(float value) { return DashboardStyle.dp(getContext(), value); }
+
+    private final class Layout extends ViewGroup {
+        private boolean sideBySide;
+        private int panelWidth;
+        private int clockWidth;
+        private int barWidth;
+
+        Layout(Context context) {
+            super(context);
+            setClipChildren(false);
+        }
+
+        @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            int width = MeasureSpec.getSize(widthMeasureSpec);
+            int margin = Math.min(dp(32), Math.max(dp(12), width / 40));
+            int available = Math.max(dp(100), width - 2 * margin);
+            sideBySide = width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
+            barWidth = Math.min(available, dp(1072));
+            panelWidth = sideBySide ? (int) (barWidth * 0.45f)
+                    : Math.min(available, dp(495));
+            clockWidth = sideBySide ? barWidth - panelWidth - dp(22) : Math.min(available, dp(570));
+            clock.fit(clockWidth, sideBySide);
+            int indicatorSize = MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY);
+            refreshIndicator.measure(indicatorSize, indicatorSize);
+            measureAt(clock, clockWidth);
+            measureAt(weather, panelWidth);
+            int minimum = dp(sideBySide ? 32 : 64)
+                    + (sideBySide ? Math.max(clock.getMeasuredHeight(), weather.getMeasuredHeight())
+                    : clock.getMeasuredHeight() + weather.getMeasuredHeight());
+            setMeasuredDimension(width, resolveSize(minimum, heightMeasureSpec));
+        }
+
+        @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int width = right - left;
+            int height = bottom - top;
+            int outer = (width - barWidth) / 2;
+            int barTop = dp(10);
+            place(refreshIndicator, width - outer - dp(48), barTop);
+            int contentTop = barTop;
+            if (sideBySide) {
+                int center = (contentTop + height - dp(12)) / 2;
+                boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+                int clockLeft = rtl ? outer + panelWidth + dp(22) : outer;
+                int panelLeft = rtl ? outer : outer + clockWidth + dp(22);
+                place(clock, clockLeft, center - clock.getMeasuredHeight() / 2);
+                place(weather, panelLeft, center - weather.getMeasuredHeight() / 2);
+            } else {
+                int extra = height - contentTop - clock.getMeasuredHeight() - weather.getMeasuredHeight() - dp(65);
+                extra = Math.max(0, extra);
+                int clockTop = contentTop + dp(20) + (int) (extra * 0.43f);
+                int panelTop = clockTop + clock.getMeasuredHeight() + dp(21) + (int) (extra * 0.39f);
+                place(clock, (width - clockWidth) / 2, clockTop);
+                place(weather, (width - panelWidth) / 2, panelTop);
+            }
+        }
+
+        private void measureAt(View view, int width) {
+            view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        }
+
+        private void place(View view, int left, int top) {
+            view.layout(left, top, left + view.getMeasuredWidth(), top + view.getMeasuredHeight());
+        }
+    }
+}

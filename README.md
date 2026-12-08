@@ -19,7 +19,7 @@ app/
   build.gradle
   src/main/
     AndroidManifest.xml
-    java/jp/soradokei/clock/
+    java/jp/atserver186/clockweather/
       MainActivity.java、Dashboard*.java       画面構成・ライフサイクル
       ClockPanel.java、ClockFormats.java、ClockFont.java、FittedClockText.java  時計表示・書式・フォント
       FontEditor.java、SettingsPanes.java、SettingsCategory.java  フォント編集・設定ナビゲーション
@@ -96,25 +96,25 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 デバッグ APK は ADB の Intent extra で天気を固定できます。以下は雪の夜と固定時刻で起動する例です。`mock_weather` は `CLEAR`, `CLOUD`, `RAIN`, `SNOW`, `FOG`, `THUNDER`, `UNKNOWN`、`mock_day` は `true` または `false` です。`mock_time` は UNIX 時刻のミリ秒で、省略時は時計が通常どおり動きます。extra を付けずに起動すると通常の天気取得に戻ります。リリース APK ではこれらの extra は無効です。
 
 ```powershell
-adb shell am start -S -n jp.soradokei.clock/.MainActivity --es mock_weather SNOW --ez mock_day false --el mock_time 1767533645000
+adb shell am start -S -n jp.atserver186.clockweather/.MainActivity --es mock_weather SNOW --ez mock_day false --el mock_time 1767533645000
 ```
 
 ```powershell
 .\gradlew.bat :app:assembleDebugAndroidTest
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb shell am instrument -w jp.soradokei.clock.test/jp.soradokei.clock.ClockInstrumentation
+adb shell am instrument -w jp.atserver186.clockweather.test/jp.atserver186.clockweather.ClockInstrumentation
 ```
 
 計装テストは14種類の背景、画像の優先順位・永続化・リセット、天気 JSON と地域別キャッシュ、設定、横画面指定、設定カテゴリ・書体編集の遷移、OSごとのフォント軸・極端な値での時計表示、デバッグ起動を確認します。時計の書式・夏時間・更新境界は JDK 単体でもテストできます。
 
-接続互換性を確認する場合は、同じ計装テストを `adb shell am instrument -w -e live_weather true jp.soradokei.clock.test/jp.soradokei.clock.ClockInstrumentation` で実行します。このオプションでは Open-Meteo の予報と地域検索の実際の HTTPS 応答も確認します。
+接続互換性を確認する場合は、同じ計装テストを `adb shell am instrument -w -e live_weather true jp.atserver186.clockweather.test/jp.atserver186.clockweather.ClockInstrumentation` で実行します。このオプションでは Open-Meteo の予報と地域検索の実際の HTTPS 応答も確認します。
 
 表示の確認用に `-e capture_ui true` を付けると、デバッグアプリのキャッシュに `ui-settings.png`、`ui-appearance.png`、`ui-font.png`、`ui-clock.png` を保存します。選択中のテーマと端末のウィンドウサイズで描画されます。
 
 ```powershell
 New-Item -ItemType Directory -Force build/host-tests
-javac --release 11 -encoding UTF-8 -d build/host-tests app/src/main/java/jp/soradokei/clock/ClockFormats.java tests/ClockFormatsChecks.java
-java -cp build/host-tests jp.soradokei.clock.ClockFormatsChecks
+javac --release 11 -encoding UTF-8 -d build/host-tests app/src/main/java/jp/atserver186/clockweather/ClockFormats.java tests/ClockFormatsChecks.java
+java -cp build/host-tests jp.atserver186.clockweather.ClockFormatsChecks
 ```
 
 ## 既知の制限

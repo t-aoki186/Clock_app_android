@@ -1,4 +1,4 @@
-package jp.soradokei.clock;
+package jp.atserver186.clockweather;
 
 import java.text.SimpleDateFormat;
 import java.util.Locale;
