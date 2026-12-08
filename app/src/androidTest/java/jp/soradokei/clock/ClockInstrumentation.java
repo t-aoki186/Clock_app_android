@@ -113,33 +113,48 @@ public final class ClockInstrumentation extends Instrumentation {
 
     private void verifyDemoPicker(Activity activity) throws Exception {
         DashboardView dashboard = activity.findViewById(R.id.dashboard);
-        java.lang.reflect.Field picker = MainActivity.class.getDeclaredField("demoDialog");
+        java.lang.reflect.Field picker = MainActivity.class.getDeclaredField("demoPicker");
         picker.setAccessible(true);
-        String selected = null;
+        String selected = activity.getString(WeatherKind.SNOW.labelRes());
+        boolean previousDay = false;
+        clickDemoOption(activity, dashboard, picker, selected, false,
+                activity.getString(WeatherKind.CLEAR.labelRes()), true, false);
         for (WeatherKind kind : WeatherKind.values()) {
             for (boolean day : new boolean[]{true, false}) {
-                String option = activity.getString(day ? R.string.settings_background_day
-                        : R.string.settings_background_night, activity.getString(kind.labelRes()));
-                clickDemoOption(activity, dashboard, picker, selected, option);
+                String option = activity.getString(kind.labelRes());
+                clickDemoOption(activity, dashboard, picker, selected, previousDay, option, day, true);
                 require(textVisible(dashboard.weather, activity.getString(kind.labelRes())), option);
                 selected = option;
+                previousDay = day;
             }
         }
-        clickDemoOption(activity, dashboard, picker, selected, activity.getString(R.string.demo_live));
+        clickDemoOption(activity, dashboard, picker, selected, previousDay, null, false, true);
         require(!textVisible(dashboard.weather, activity.getString(R.string.dashboard_demo)), "live weather restored");
     }
 
     private void clickDemoOption(Activity activity, DashboardView dashboard, java.lang.reflect.Field picker,
-                                 String previous, String option) {
+                                 String previous, boolean previousDay, String option, boolean day, boolean apply) {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         runOnMainSync(() -> {
             try {
                 dashboard.performLongClick();
                 findContentDescription(dashboard.controls, activity.getString(R.string.dashboard_demo)).performClick();
-                android.app.Dialog dialog = (android.app.Dialog) picker.get(activity);
+                DemoPicker editor = (DemoPicker) picker.get(activity);
+                android.app.Dialog dialog = editor.dialog;
                 View root = dialog.getWindow().getDecorView();
-                if (previous != null) require(findButton(root, previous).isSelected(), previous);
-                require(findButton(root, option).performClick() && !dialog.isShowing(), option);
+                require(findButton(root, previous).isSelected() && editor.isDay() == previousDay, previous);
+                if (option == null) {
+                    findButton(root, activity.getString(R.string.demo_live)).performClick();
+                    return;
+                }
+                editor.tabs.getTabAt(day ? 0 : 1).select();
+                View button = findButton(root, option);
+                button.performClick();
+                require(dialog.isShowing() && button.isSelected() && editor.isDay() == day, option);
+                if (!option.equals(previous)) require(!findButton(root, previous).isSelected(), previous);
+                require(textVisible(dashboard.weather, previous), "waits for apply");
+                if (apply) findButton(root, activity.getString(R.string.demo_apply)).performClick();
+                else dialog.cancel();
             } catch (Throwable error) {
                 failure.set(error);
             }

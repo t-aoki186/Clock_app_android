@@ -1,7 +1,6 @@
 package jp.soradokei.clock;
 
 import android.app.Activity;
-import android.app.Dialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -22,7 +21,6 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.util.Locale;
@@ -56,7 +54,7 @@ public final class MainActivity extends Activity {
     private boolean failed;
     private boolean started;
     private boolean demo;
-    private Dialog demoDialog;
+    private DemoPicker demoPicker;
     private Long mockTime;
     private boolean dark;
     private boolean showStatus;
@@ -100,7 +98,11 @@ public final class MainActivity extends Activity {
             settingsScreen.restore(state);
             settingsScreen.restorePendingImageSlot(state.getString("image_slot"));
         }
-        if (state != null && state.getBoolean("demo_picker")) openDemo();
+        if (state != null && state.getBoolean("demo_picker")) {
+            if (state.containsKey("draft_weather")) {
+                openDemo(WeatherKind.valueOf(state.getString("draft_weather")), state.getBoolean("draft_day"));
+            } else openDemo();
+        }
     }
 
     @Override protected void onStart() {
@@ -129,7 +131,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (demoDialog != null) demoDialog.dismiss();
+        if (demoPicker != null) demoPicker.dialog.dismiss();
         if (settingsScreen != null) settingsScreen.dispose();
         repository.dispose();
         background.release();
@@ -153,7 +155,11 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("settings_open", settingsScreen != null);
-        state.putBoolean("demo_picker", demoDialog != null);
+        if (demoPicker != null) {
+            state.putBoolean("demo_picker", true);
+            state.putString("draft_weather", demoPicker.selected.name());
+            state.putBoolean("draft_day", demoPicker.isDay());
+        }
         if (demo && forecast != null) {
             state.putString("demo_weather", forecast.kind.name());
             state.putBoolean("demo_day", daylight);
@@ -200,35 +206,18 @@ public final class MainActivity extends Activity {
     }
 
     private void openDemo() {
-        if (demoDialog != null) return;
+        openDemo(forecast == null ? WeatherKind.UNKNOWN : forecast.kind, daylight);
+    }
+
+    private void openDemo(WeatherKind kind, boolean day) {
+        if (demoPicker != null) return;
         SettingsWidgets ui = new SettingsWidgets(this, dark);
-        LinearLayout content = ui.column();
-        if (demo) content.addView(ui.button(getString(R.string.demo_live), false,
-                () -> chooseDemo(null, false)));
-        for (WeatherKind kind : WeatherKind.values()) {
-            LinearLayout row = ui.row();
-            content.addView(row);
-            addDemoOption(ui, row, kind, true);
-            addDemoOption(ui, row, kind, false);
-        }
-        demoDialog = ui.createDialog(getString(R.string.demo_title), content);
-        demoDialog.setOnDismissListener(dialog -> demoDialog = null);
-        ui.show(demoDialog);
-    }
-
-    private void addDemoOption(SettingsWidgets ui, LinearLayout row, WeatherKind kind, boolean day) {
-        String label = getString(day ? R.string.settings_background_day : R.string.settings_background_night,
-                getString(kind.labelRes()));
-        boolean selected = demo && forecast != null && forecast.kind == kind && daylight == day;
-        android.widget.Button button = ui.button(label, selected, () -> chooseDemo(kind, day));
-        button.setSelected(selected);
-        row.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-    }
-
-    private void chooseDemo(WeatherKind kind, boolean day) {
-        demoDialog.dismiss();
-        mockTime = null;
-        setDemo(kind, day);
+        demoPicker = new DemoPicker(ui, kind, day, demo, (weather, daytime) -> {
+            mockTime = null;
+            setDemo(weather, daytime);
+        });
+        demoPicker.dialog.setOnDismissListener(dialog -> demoPicker = null);
+        ui.show(demoPicker.dialog);
     }
 
     private void setDemo(WeatherKind kind, boolean day) {

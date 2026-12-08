@@ -18,6 +18,9 @@
     <string name="dashboard_updated">更新 %1$s</string>
     <string name="dashboard_demo">デモ</string>
     <string name="demo_title">天気のデモ</string>
+    <string name="demo_day">日中</string>
+    <string name="demo_night">夜間</string>
+    <string name="demo_apply">適応</string>
     <string name="demo_live">実際の天気に戻る</string>
     <string name="dashboard_unit_celsius" translatable="false">℃</string>
     <string name="dashboard_unit_fahrenheit" translatable="false">℉</string>

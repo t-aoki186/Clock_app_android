@@ -1,0 +1,77 @@
+package jp.soradokei.clock;
+
+import android.app.Dialog;
+import android.content.res.ColorStateList;
+import android.widget.Button;
+import android.widget.LinearLayout;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.tabs.TabLayout;
+
+import java.util.EnumMap;
+
+/** Holds a draft scene until the dialog's positive action is pressed. */
+final class DemoPicker {
+    interface Listener {
+        void apply(WeatherKind kind, boolean day);
+    }
+
+    final Dialog dialog;
+    final TabLayout tabs;
+    private final EnumMap<WeatherKind, Button> options = new EnumMap<>(WeatherKind.class);
+    private final SettingsWidgets ui;
+    WeatherKind selected;
+
+    DemoPicker(SettingsWidgets ui, WeatherKind initial, boolean day, boolean demoActive, Listener listener) {
+        this.ui = ui;
+        LinearLayout content = ui.column();
+        ui.inset(content, 20, 0, 20, 0);
+        tabs = new TabLayout(ui.context);
+        tabs.setTabTextColors(ui.muted, ui.primary);
+        tabs.setSelectedTabIndicatorColor(ui.primary);
+        tabs.addTab(tabs.newTab().setText(R.string.demo_day), day);
+        tabs.addTab(tabs.newTab().setText(R.string.demo_night), !day);
+        content.addView(tabs);
+
+        LinearLayout grid = ui.column();
+        LinearLayout row = null;
+        int columns = ui.context.getResources().getConfiguration().screenWidthDp >= 420 ? 3 : 2;
+        for (WeatherKind kind : WeatherKind.values()) {
+            if (options.size() % columns == 0) {
+                row = ui.row();
+                row.setWeightSum(columns);
+                grid.addView(row);
+            }
+            Button button = ui.button(ui.context.getString(kind.labelRes()), false, () -> select(kind));
+            options.put(kind, button);
+            int margin = ui.dp(4);
+            LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(0, -2, 1);
+            cell.setMargins(margin, margin, margin, margin);
+            row.addView(button, cell);
+        }
+        select(initial);
+        content.addView(ui.scroll(grid), new LinearLayout.LayoutParams(-1, -2, 1));
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(ui.context)
+                .setTitle(R.string.demo_title).setView(content)
+                .setPositiveButton(R.string.demo_apply, (d, which) -> listener.apply(selected, isDay()));
+        if (demoActive) {
+            builder.setNeutralButton(R.string.demo_live, (d, which) -> listener.apply(null, false));
+        }
+        dialog = builder.create();
+    }
+
+    boolean isDay() {
+        return tabs.getSelectedTabPosition() == 0;
+    }
+
+    private void select(WeatherKind kind) {
+        selected = kind;
+        for (WeatherKind option : options.keySet()) {
+            Button button = options.get(option);
+            boolean active = option == selected;
+            button.setSelected(active);
+            button.setTextColor(active ? ui.onPrimary : ui.onSoft);
+            button.setBackgroundTintList(ColorStateList.valueOf(active ? ui.primary : ui.soft));
+        }
+    }
+}
