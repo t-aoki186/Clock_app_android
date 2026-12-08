@@ -25,7 +25,7 @@ final class DashboardView extends ScrollView {
     private Boolean light;
     private boolean dark;
 
-    DashboardView(Context context, Runnable refreshWeather, Runnable openSettings) {
+    DashboardView(Context context, Runnable refreshWeather, Runnable openSettings, Runnable openDemo) {
         super(context);
         setId(R.id.dashboard);
         setFillViewport(true);
@@ -61,6 +61,10 @@ final class DashboardView extends ScrollView {
         // Lollipop dispatches XML visibility changes before the indicator creates its drawable.
         refreshIndicator.setVisibility(GONE);
         settings = addButton(settingsIcon, R.string.dashboard_settings, openSettings);
+        MaterialIcon demoIcon = new MaterialIcon(context, R.drawable.ic_material_animation, 12);
+        demoIcon.setColorFilter(0xffffffff);
+        addButton(demoIcon, R.string.dashboard_demo, openDemo)
+                .setBackground(DashboardStyle.button(context, 0xd4313c50, 0xffffffff, 24));
 
         clock = new ClockPanel(context);
         weather = new WeatherPanel(context);
@@ -99,7 +103,7 @@ final class DashboardView extends ScrollView {
         button.setFocusable(true);
         button.setOnClickListener(view -> { dismissControls(); action.run(); });
         if (android.os.Build.VERSION.SDK_INT >= 26) button.setTooltipText(getContext().getString(label));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(110), dp(80));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(110), dp(80), 1f);
         params.setMarginStart(dp(8));
         toolbar.addView(button, params);
         return button;

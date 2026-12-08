@@ -1,6 +1,7 @@
 package jp.soradokei.clock;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -21,6 +22,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import java.util.Locale;
@@ -54,6 +56,7 @@ public final class MainActivity extends Activity {
     private boolean failed;
     private boolean started;
     private boolean demo;
+    private Dialog demoDialog;
     private Long mockTime;
     private boolean dark;
     private boolean showStatus;
@@ -74,7 +77,7 @@ public final class MainActivity extends Activity {
         background = new BackgroundView(this, images);
         background.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         root.addView(background, fill());
-        dashboard = new DashboardView(this, this::refreshWeather, this::openSettings);
+        dashboard = new DashboardView(this, this::refreshWeather, this::openSettings, this::openDemo);
         root.addView(dashboard, fill());
         root.addView(dashboard.controls, fill());
         settingsLayer = new FrameLayout(this);
@@ -85,7 +88,11 @@ public final class MainActivity extends Activity {
         setContentView(root);
 
         repository.setRegion(region);
-        applyDemo(getIntent());
+        if (state == null) applyDemo(getIntent());
+        else if (state.containsKey("demo_weather")) {
+            if (state.containsKey("demo_time")) mockTime = state.getLong("demo_time");
+            setDemo(WeatherKind.valueOf(state.getString("demo_weather")), state.getBoolean("demo_day"));
+        }
         repository.setListener(this::onWeather);
         applySettings();
         if (state != null && state.getBoolean("settings_open")) {
@@ -93,6 +100,7 @@ public final class MainActivity extends Activity {
             settingsScreen.restore(state);
             settingsScreen.restorePendingImageSlot(state.getString("image_slot"));
         }
+        if (state != null && state.getBoolean("demo_picker")) openDemo();
     }
 
     @Override protected void onStart() {
@@ -121,6 +129,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (demoDialog != null) demoDialog.dismiss();
         if (settingsScreen != null) settingsScreen.dispose();
         repository.dispose();
         background.release();
@@ -144,6 +153,12 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("settings_open", settingsScreen != null);
+        state.putBoolean("demo_picker", demoDialog != null);
+        if (demo && forecast != null) {
+            state.putString("demo_weather", forecast.kind.name());
+            state.putBoolean("demo_day", daylight);
+            if (mockTime != null) state.putLong("demo_time", mockTime);
+        }
         if (settingsScreen != null) {
             state.putString("image_slot", settingsScreen.pendingImageSlot());
             settingsScreen.save(state);
@@ -184,6 +199,43 @@ public final class MainActivity extends Activity {
         applySettings();
     }
 
+    private void openDemo() {
+        if (demoDialog != null) return;
+        SettingsWidgets ui = new SettingsWidgets(this, dark);
+        LinearLayout content = ui.column();
+        if (demo) content.addView(ui.button(getString(R.string.demo_live), false,
+                () -> chooseDemo(null, false)));
+        for (WeatherKind kind : WeatherKind.values()) {
+            LinearLayout row = ui.row();
+            content.addView(row);
+            addDemoOption(ui, row, kind, true);
+            addDemoOption(ui, row, kind, false);
+        }
+        demoDialog = ui.createDialog(getString(R.string.demo_title), content);
+        demoDialog.setOnDismissListener(dialog -> demoDialog = null);
+        ui.show(demoDialog);
+    }
+
+    private void addDemoOption(SettingsWidgets ui, LinearLayout row, WeatherKind kind, boolean day) {
+        String label = getString(day ? R.string.settings_background_day : R.string.settings_background_night,
+                getString(kind.labelRes()));
+        boolean selected = demo && forecast != null && forecast.kind == kind && daylight == day;
+        android.widget.Button button = ui.button(label, selected, () -> chooseDemo(kind, day));
+        button.setSelected(selected);
+        row.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
+    }
+
+    private void chooseDemo(WeatherKind kind, boolean day) {
+        demoDialog.dismiss();
+        mockTime = null;
+        setDemo(kind, day);
+    }
+
+    private void setDemo(WeatherKind kind, boolean day) {
+        demo = kind != null;
+        repository.setMock(kind, demo ? day : null);
+    }
+
     private void closeSettings() {
         if (settingsScreen == null) return;
         settingsScreen.dispose();
@@ -211,7 +263,7 @@ public final class MainActivity extends Activity {
         repository.setIntervalMinutes(settings.refreshMinutes());
         dark = settings.darkMode(this);
         if (settingsScreen != null) settingsLayer.setBackgroundColor(settingsScreen.surfaceColor());
-        dashboard.showColors(!dark && !settings.backgroundEnabled(), dark);
+        dashboard.showColors(!dark && !demo && !settings.backgroundEnabled(), dark);
         applyWindow();
         configureClock();
         lastDayMinute = Long.MIN_VALUE;
@@ -250,7 +302,7 @@ public final class MainActivity extends Activity {
                 daylight = forecast.isDay(now);
             }
             background.render(forecast == null ? WeatherKind.UNKNOWN : forecast.kind, daylight,
-                    settings.backgroundEnabled(), settings.autoBackground(), settings.animationsEnabled(),
+                    demo || settings.backgroundEnabled(), demo || settings.autoBackground(), settings.animationsEnabled(),
                     settings.brightness(), dark);
             dashboard.weather.setDaylight(daylight);
         }
@@ -260,6 +312,7 @@ public final class MainActivity extends Activity {
     }
 
     private void onWeather(WeatherSnapshot snapshot, boolean isLoading, boolean hasFailed) {
+        dashboard.showColors(!dark && !demo && !settings.backgroundEnabled(), dark);
         forecast = snapshot;
         loading = isLoading;
         failed = hasFailed;
@@ -292,9 +345,8 @@ public final class MainActivity extends Activity {
             try { kind = WeatherKind.valueOf(name.toUpperCase(Locale.ROOT)); }
             catch (IllegalArgumentException ignored) { }
         }
-        demo = kind != null;
-        mockTime = demo && intent.hasExtra("mock_time") ? intent.getLongExtra("mock_time", 0) : null;
-        repository.setMock(kind, demo ? intent.getBooleanExtra("mock_day", true) : null);
+        mockTime = kind != null && intent.hasExtra("mock_time") ? intent.getLongExtra("mock_time", 0) : null;
+        setDemo(kind, intent.getBooleanExtra("mock_day", true));
     }
 
     private void setWindowDefaults() {

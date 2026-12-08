@@ -35,7 +35,7 @@ public final class ClockInstrumentation extends Instrumentation {
             SettingsChecks.run(context);
             verifyDashboard(context);
             if (liveWeather) verifyLiveWeather(context);
-            report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation\n"
+            report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation, all demo scenes\n"
                     + (liveWeather ? "PASS: live Open-Meteo forecast and geocoding HTTPS\n" : ""));
             finish(Activity.RESULT_OK, report);
         } catch (Throwable failure) {
@@ -105,9 +105,59 @@ public final class ClockInstrumentation extends Instrumentation {
                 }
             });
             if (failure.get() != null) throw failure.get();
+            verifyDemoPicker(activity);
         } finally {
             runOnMainSync(activity::finish);
         }
+    }
+
+    private void verifyDemoPicker(Activity activity) throws Exception {
+        DashboardView dashboard = activity.findViewById(R.id.dashboard);
+        java.lang.reflect.Field picker = MainActivity.class.getDeclaredField("demoDialog");
+        picker.setAccessible(true);
+        String selected = null;
+        for (WeatherKind kind : WeatherKind.values()) {
+            for (boolean day : new boolean[]{true, false}) {
+                String option = activity.getString(day ? R.string.settings_background_day
+                        : R.string.settings_background_night, activity.getString(kind.labelRes()));
+                clickDemoOption(activity, dashboard, picker, selected, option);
+                require(textVisible(dashboard.weather, activity.getString(kind.labelRes())), option);
+                selected = option;
+            }
+        }
+        clickDemoOption(activity, dashboard, picker, selected, activity.getString(R.string.demo_live));
+        require(!textVisible(dashboard.weather, activity.getString(R.string.dashboard_demo)), "live weather restored");
+    }
+
+    private void clickDemoOption(Activity activity, DashboardView dashboard, java.lang.reflect.Field picker,
+                                 String previous, String option) {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        runOnMainSync(() -> {
+            try {
+                dashboard.performLongClick();
+                findContentDescription(dashboard.controls, activity.getString(R.string.dashboard_demo)).performClick();
+                android.app.Dialog dialog = (android.app.Dialog) picker.get(activity);
+                View root = dialog.getWindow().getDecorView();
+                if (previous != null) require(findButton(root, previous).isSelected(), previous);
+                require(findButton(root, option).performClick() && !dialog.isShowing(), option);
+            } catch (Throwable error) {
+                failure.set(error);
+            }
+        });
+        if (failure.get() != null) throw new AssertionError(option, failure.get());
+        waitForIdleSync();
+    }
+
+    private static View findButton(View root, String label) {
+        if (root instanceof android.widget.Button && label.contentEquals(((TextView) root).getText())) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View button = findButton(group.getChildAt(i), label);
+                if (button != null) return button;
+            }
+        }
+        return null;
     }
 
     private static boolean textVisible(View view, String text) {
