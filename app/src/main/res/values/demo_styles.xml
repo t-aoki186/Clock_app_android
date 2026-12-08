@@ -1,0 +1,12 @@
+<resources>
+    <style name="DemoPeriodButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/demo_period_foreground</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconTint">@color/demo_period_foreground</item>
+        <item name="backgroundTint">@color/demo_period_background</item>
+    </style>
+</resources>

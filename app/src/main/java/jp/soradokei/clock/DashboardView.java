@@ -61,7 +61,7 @@ final class DashboardView extends ScrollView {
         // Lollipop dispatches XML visibility changes before the indicator creates its drawable.
         refreshIndicator.setVisibility(GONE);
         settings = addButton(settingsIcon, R.string.dashboard_settings, openSettings);
-        MaterialIcon demoIcon = new MaterialIcon(context, R.drawable.ic_material_animation, 12);
+        MaterialIcon demoIcon = new MaterialIcon(context, R.drawable.ic_material_preview, 12);
         demoIcon.setColorFilter(0xffffffff);
         addButton(demoIcon, R.string.dashboard_demo, openDemo)
                 .setBackground(DashboardStyle.button(context, 0xd4313c50, 0xffffffff, 24));

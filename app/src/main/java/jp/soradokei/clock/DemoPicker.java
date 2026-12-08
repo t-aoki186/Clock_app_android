@@ -2,11 +2,12 @@ package jp.soradokei.clock;
 
 import android.app.Dialog;
 import android.content.res.ColorStateList;
+import android.view.LayoutInflater;
 import android.widget.Button;
 import android.widget.LinearLayout;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 
 import java.util.EnumMap;
 
@@ -17,7 +18,7 @@ final class DemoPicker {
     }
 
     final Dialog dialog;
-    final TabLayout tabs;
+    private final MaterialButtonToggleGroup period;
     private final EnumMap<WeatherKind, Button> options = new EnumMap<>(WeatherKind.class);
     private final SettingsWidgets ui;
     WeatherKind selected;
@@ -26,12 +27,10 @@ final class DemoPicker {
         this.ui = ui;
         LinearLayout content = ui.column();
         ui.inset(content, 20, 0, 20, 0);
-        tabs = new TabLayout(ui.context);
-        tabs.setTabTextColors(ui.muted, ui.primary);
-        tabs.setSelectedTabIndicatorColor(ui.primary);
-        tabs.addTab(tabs.newTab().setText(R.string.demo_day), day);
-        tabs.addTab(tabs.newTab().setText(R.string.demo_night), !day);
-        content.addView(tabs);
+        period = (MaterialButtonToggleGroup) LayoutInflater.from(ui.context)
+                .inflate(R.layout.demo_period_group, content, false);
+        period.check(day ? R.id.demo_day_button : R.id.demo_night_button);
+        content.addView(period);
 
         LinearLayout grid = ui.column();
         LinearLayout row = null;
@@ -61,7 +60,7 @@ final class DemoPicker {
     }
 
     boolean isDay() {
-        return tabs.getSelectedTabPosition() == 0;
+        return period.getCheckedButtonId() == R.id.demo_day_button;
     }
 
     private void select(WeatherKind kind) {

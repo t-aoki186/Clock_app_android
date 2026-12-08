@@ -147,7 +147,11 @@ public final class ClockInstrumentation extends Instrumentation {
                     findButton(root, activity.getString(R.string.demo_live)).performClick();
                     return;
                 }
-                editor.tabs.getTabAt(day ? 0 : 1).select();
+                com.google.android.material.button.MaterialButton period = root.findViewById(
+                        day ? R.id.demo_day_button : R.id.demo_night_button);
+                period.performClick();
+                period.performClick();
+                require(period.isChecked(), "one period must stay selected");
                 View button = findButton(root, option);
                 button.performClick();
                 require(dialog.isShowing() && button.isSelected() && editor.isDay() == day, option);

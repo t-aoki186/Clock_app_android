@@ -38,3 +38,6 @@ src/image/timelapse/materialiconsround/24px.svg
 src/navigation/fullscreen/materialiconsround/24px.svg
 src/device/wallpaper/materialiconsround/24px.svg
 src/image/animation/materialiconsround/24px.svg
+
+Material Symbols Rounded: preview by Google, Apache License 2.0.
+Source: https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/preview/default/24px.svg
