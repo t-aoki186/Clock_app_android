@@ -1,4 +1,8 @@
 <resources>
+    <style name="DemoDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Material3.Button</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Material3.Button.TonalButton</item>
+    </style>
     <style name="DemoPeriodButton" parent="Widget.Material3.Button.TonalButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>

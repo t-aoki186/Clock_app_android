@@ -41,3 +41,9 @@ src/image/animation/materialiconsround/24px.svg
 
 Material Symbols Rounded: preview by Google, Apache License 2.0.
 Source: https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/preview/default/24px.svg
+
+Material Symbols Rounded: sell, privacy_tip and gavel by Google, Apache License 2.0.
+Converted from the following official SVGs to Android VectorDrawable resources:
+https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/sell/default/24px.svg
+https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/privacy_tip/default/24px.svg
+https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/gavel/default/24px.svg

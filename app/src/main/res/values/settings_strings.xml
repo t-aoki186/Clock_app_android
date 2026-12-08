@@ -34,6 +34,8 @@
     <string name="settings_celsius">摂氏（°C）</string>
     <string name="settings_fahrenheit">華氏（°F）</string>
     <string name="settings_attribution">データの出典と利用条件</string>
+    <string name="settings_privacy_policy">プライバシーポリシー</string>
+    <string name="settings_open_source_license">オープンソースライセンス</string>
     <string name="settings_attribution_summary">Open-Meteo · GeoNames</string>
     <string name="settings_attribution_weather">天気予報　Open-Meteo</string>
     <string name="settings_attribution_license">データライセンス　CC BY 4.0</string>

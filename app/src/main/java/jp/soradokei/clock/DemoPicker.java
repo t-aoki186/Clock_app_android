@@ -50,7 +50,7 @@ final class DemoPicker {
         }
         select(initial);
         content.addView(ui.scroll(grid), new LinearLayout.LayoutParams(-1, -2, 1));
-        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(ui.context)
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(ui.context, R.style.DemoDialogTheme)
                 .setTitle(R.string.demo_title).setView(content)
                 .setPositiveButton(R.string.demo_apply, (d, which) -> listener.apply(selected, isDay()));
         if (demoActive) {

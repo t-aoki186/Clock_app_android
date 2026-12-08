@@ -18,6 +18,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
@@ -35,6 +36,7 @@ import java.util.TimeZone;
 
 public final class SettingsScreen {
     private static final int LOCATION_REQUEST = 7201;
+    private static final String REPOSITORY_FILES = "https://github.com/t-aoki186/Clock_app_android/blob/main/";
 
     private final Activity activity;
     private final SettingsStore settings;
@@ -163,20 +165,43 @@ public final class SettingsScreen {
                 case WEATHER: addWeather(list); break;
                 case APPEARANCE: addAppearance(list); addBackground(list); break;
                 case DISPLAY: addDisplay(list); break;
-                case ABOUT:
-                    LinearLayout info = section(list, 0);
-                    String version = "";
-                    try { version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; }
-                    catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
-                    addRow(info, ui.settingRow(string(R.string.app_version), version));
-                    action(info, R.drawable.ic_material_info, R.string.settings_attribution, string(R.string.settings_attribution_summary), this::showAttribution);
-                    break;
+                case ABOUT: addAbout(list); break;
             }
         }
         scroll = panes.show(category.icon, showFont ? R.string.font_settings : category.title,
                 showFont ? this::navigateUp : null, pinned, list, animate);
         ScrollView current = scroll;
         if (offset > 0) current.post(() -> current.scrollTo(0, offset));
+    }
+
+    private void addAbout(LinearLayout list) {
+        LinearLayout identity = ui.column();
+        identity.setGravity(Gravity.CENTER);
+        ui.inset(identity, 12, 24, 12, 26);
+        ImageView logo = new ImageView(ui.context);
+        logo.setImageResource(activity.getApplicationInfo().icon);
+        logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        identity.addView(logo, new LinearLayout.LayoutParams(ui.dp(84), ui.dp(84)));
+        TextView name = ui.text(string(R.string.app_name), 24, ui.ink, true);
+        name.setGravity(Gravity.CENTER);
+        ui.inset(name, 0, 12, 0, 0);
+        ui.heading(name);
+        identity.addView(name);
+        list.addView(identity);
+
+        LinearLayout info = section(list, 0);
+        String version = "";
+        try { version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; }
+        catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        LinearLayout versionRow = ui.settingRow(string(R.string.app_version), version);
+        prependIcon(versionRow, R.drawable.ic_material_sell);
+        addRow(info, versionRow);
+        action(info, R.drawable.ic_material_info, R.string.settings_attribution,
+                string(R.string.settings_attribution_summary), this::showAttribution);
+        action(info, R.drawable.ic_material_privacy_tip, R.string.settings_privacy_policy, null,
+                () -> openLink(REPOSITORY_FILES + "docs/PRIVACY_POLICY.md"));
+        action(info, R.drawable.ic_material_gavel, R.string.settings_open_source_license, null,
+                () -> openLink(REPOSITORY_FILES + "LICENSE"));
     }
 
     private LinearLayout section(LinearLayout list, int title) {

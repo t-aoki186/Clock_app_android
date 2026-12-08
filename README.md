@@ -2,12 +2,14 @@
 
 Android 5.0（API 21）以上のスマートフォン・タブレット向けの時計です。時計は端末時刻で動き、設定した地域の天気と昼夜に合わせて背景が変わります。日本語を標準とし、画面の文言と日付書式は Android リソースで管理します。
 
+データの取り扱いとライセンスは、設定の「アプリ情報」からも確認できます。[プライバシーポリシー](docs/PRIVACY_POLICY.md)・[MITライセンスと第三者の権利表示](LICENSE)
+
 ## 技術スタック
 
 - ネイティブ Android、Java 11、Android Views と Canvas。設定画面のUIには Material Components for Android 1.13.0 とその AndroidX 依存関係を使用します。
 - `minSdk 21`、`targetSdk 35`、`compileSdk 37`。Gradle 9.3.1、Android Gradle Plugin 9.1.1。現行 Flutter は API 24 以上をサポートし、現行 Compose も API 21 を対象外としているため、API 21 で動くネイティブ構成を選びました。[Flutter の対応表](https://docs.flutter.dev/reference/supported-platforms)・[Compose の最低 API 変更](https://developer.android.com/blog/posts/now-in-android-121)・[AGP 9.1.1 の互換性](https://developer.android.com/build/releases/agp-9-1-0-release-notes)
 - 設定画面は横画面の2ペイン構成です。左にカテゴリ、右に操作項目を配置します。各ペインは独立してスクロールでき、狭いウィンドウではナビゲーションをアイコン表示に切り替えます。Material 1.13 の公式スライダー、スイッチ、ボタン、テキストフィールド、ダイアログなどと、テーマの配色を参照するグループ化リストを使用します。Expressive テーマを提供する 1.14 は API 23 以上が必要なため、API 21 対応の 1.13 を採用しました。[Material のリリースノート](https://github.com/material-components/material-components-android/releases)
-- アプリ内のアイコンには Google の Material Icons Round と Material Symbols Rounded（デモの preview）を採用し、API 21 で使える VectorDrawable として同梱しています。アイコンのライセンスは Apache License 2.0 です。[Material Icons ガイド](https://developers.google.com/fonts/docs/material_icons)・[配布元](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7)
+- アプリ内のアイコンには Google の Material Icons Round と Material Symbols Rounded（preview、sell、privacy_tip、gavel）を採用し、API 21 で使える VectorDrawable として同梱しています。アイコンのライセンスは Apache License 2.0 です。[Material Icons ガイド](https://developers.google.com/fonts/docs/material_icons)・[配布元](https://github.com/google/material-design-icons/tree/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7)
 - `SharedPreferences` に設定と天気キャッシュを保存します。画像はアプリ専用の `files/backgrounds/` に保存します。時計の IANA タイムゾーンおよび夏時間の規則には Android のタイムゾーンデータを使用します。
 
 ## ディレクトリ構成
