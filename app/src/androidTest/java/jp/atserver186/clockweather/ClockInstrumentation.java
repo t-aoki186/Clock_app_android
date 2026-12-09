@@ -17,11 +17,13 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class ClockInstrumentation extends Instrumentation {
     private boolean liveWeather;
     private boolean captureUi;
+    private boolean widgetHost;
 
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         liveWeather = arguments != null && "true".equals(arguments.getString("live_weather"));
         captureUi = arguments != null && "true".equals(arguments.getString("capture_ui"));
+        widgetHost = arguments != null && "true".equals(arguments.getString("widget_host"));
         start();
     }
 
@@ -34,8 +36,11 @@ public final class ClockInstrumentation extends Instrumentation {
             BackgroundChecks.run(this, context);
             SettingsChecks.run(context);
             verifyDashboard(context);
+            WidgetChecks.run(this, context, captureUi);
+            if (widgetHost) WidgetChecks.bind(this, context);
             if (liveWeather) verifyLiveWeather(context);
-            report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation, all demo scenes\n"
+            report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation, all demo scenes, four home widgets\n"
+                    + (widgetHost ? "PASS: four system-bound widget host views\n" : "")
                     + (liveWeather ? "PASS: live Open-Meteo forecast and geocoding HTTPS\n" : ""));
             finish(Activity.RESULT_OK, report);
         } catch (Throwable failure) {

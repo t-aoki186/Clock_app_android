@@ -1,0 +1,20 @@
+<resources>
+    <string name="widget_combined">空時計 · 時計と天気</string>
+    <string name="widget_clock">空時計 · 時計</string>
+    <string name="widget_weather">空時計 · 天気</string>
+    <string name="widget_shape">空時計 · 天気シェイプ</string>
+    <style name="WidgetClockText">
+        <item name="android:fontFamily">?attr/widgetClockFont</item>
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">#F5F4FE</item>
+        <item name="android:shadowColor">#99000000</item>
+        <item name="android:shadowRadius">2</item>
+        <item name="android:shadowDy">1</item>
+    </style>
+    <attr name="widgetClockFont" format="string|reference" />
+    <style name="WidgetNormalFace"><item name="widgetClockFont">sans-serif</item></style>
+    <style name="WidgetBoldFace"><item name="widgetClockFont">sans-serif-black</item></style>
+</resources>

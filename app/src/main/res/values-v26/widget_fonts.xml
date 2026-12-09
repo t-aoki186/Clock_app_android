@@ -1,0 +1,4 @@
+<resources>
+    <style name="WidgetNormalFace"><item name="widgetClockFont">@font/google_sans_flex</item></style>
+    <style name="WidgetBoldFace"><item name="widgetClockFont">@font/nunito_black</item></style>
+</resources>

@@ -36,6 +36,7 @@ public final class WeatherRepository {
     private final WeatherClient client;
     private final WeatherGeocoding geocoding;
     private final WeatherCache cache;
+    private final Context appContext;
     private final LruCache<String, Long> lastAttempts = new LruCache<>(16);
     private final LruCache<String, SearchResult> lastSearches = new LruCache<>(16);
     private final Runnable forecastTick = this::scheduleForecast;
@@ -63,7 +64,8 @@ public final class WeatherRepository {
         WeatherHttp http = new WeatherHttp(context);
         client = new WeatherClient(http);
         geocoding = new WeatherGeocoding(http);
-        cache = new WeatherCache(context.getApplicationContext());
+        appContext = context.getApplicationContext();
+        cache = new WeatherCache(appContext);
         live = cache.get(region);
     }
 
@@ -172,6 +174,7 @@ public final class WeatherRepository {
             main.post(() -> {
                 if (disposed) return;
                 cache.save(requested, response, fetchedAt);
+                if (ClockWidgets.hasWeather(appContext)) ClockWidgets.refreshAll(appContext);
                 finishForecast(key, snapshot, 0);
             });
         } catch (IOException | JSONException error) {

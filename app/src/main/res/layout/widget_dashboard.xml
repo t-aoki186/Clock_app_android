@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:orientation="horizontal">
+    <FrameLayout android:id="@+id/widget_clock_slot" android:layout_width="0dp"
+        android:layout_height="match_parent" android:layout_weight="0.55" />
+    <ImageView android:id="@+id/widget_weather_image" android:layout_width="0dp"
+        android:layout_height="match_parent" android:layout_weight="0.45" android:scaleType="fitCenter"
+        android:contentDescription="@string/widget_weather" />
+</LinearLayout>

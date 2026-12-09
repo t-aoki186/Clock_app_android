@@ -28,7 +28,7 @@ app/
       WeatherClient.java、WeatherHttp.java、WeatherTls.java、WeatherGeocoding.java  予報・通信・地域検索
       Background*.java                       背景・描画・画像保存
       Settings*.java、LocationRegionHelper.java  設定・永続化・位置情報
-    assets/fonts/、assets/licenses/            同梱フォント・ライセンス表記
+    res/font/、assets/licenses/                同梱フォント・ライセンス表記
     res/                                      日本語の文言・テーマ・アイコン・証明書
   src/androidTest/                            計装テスト・起動確認
 gradle/wrapper/                               Gradle の固定バージョン
@@ -75,11 +75,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## 天気 API とデータの扱い
 
+ホーム画面を長押しし、ウィジェット一覧の「空時計」から「時計と天気」「時計」「天気」「天気シェイプ」を追加できます。先頭の3種類は背景透過です。天気シェイプは昼夜で配色を切り替えます。各ウィジェットをタップするとアプリが開きます。
+
+時計はホームアプリの TextClock で動作し、タイムゾーン・12/24時間制・秒・日付の設定を使用します。文字の大きさは配置幅に合わせます。Android 15以降では時計と日付の可変フォント軸を反映します。Android 8〜14では既定の軸を使用し、Android 7以前では標準書体・極太書体にフォールバックします。
+
+天気ウィジェットはアプリ内の実際の予報キャッシュを共有します。配置時とホームアプリからの定期更新時（通常30分以上の間隔）に、設定の更新間隔を過ぎた予報をネットワーク接続時に取得します。省電力制御により更新時刻は前後します。時計単体の配置で天気通信は発生しません。
+
 横画面の時計の右側に天気アイコンと現在気温を大きく表示し、その下に体感温度・最高・最低・降水確率を表示します。体感温度は Open-Meteo の現在値 `apparent_temperature` を使い、取得値がない古いキャッシュでは「—」を表示します。予報を取得している間、右上の更新ボタンには公式 Material Components の `LoadingIndicator` と `Widget.Material3.LoadingIndicator.Contained` によるシェイプモーフィングを表示します。
 
 - Forecast API は `api.open-meteo.com/v1/forecast` へ HTTPS GET を送信します。現在の気温と WMO 天気コード、時間ごとの降水確率、日ごとの最高・最低気温と日の出・日の入りを取得します。降水確率は取得した現在値を含む時間帯の値です。気温は摂氏で保存し、華氏を選ぶと表示時に変換します。更新時刻は取得に成功した時点を対象地域の現地時刻で表示します。[Forecast API](https://open-meteo.com/en/docs)
 - Geocoding API は `geocoding-api.open-meteo.com/v1/search` に設定画面で入力された地域名を送信します。位置情報で設定する場合はユーザーが操作したときに位置を取得し、小数第2位に丸めた緯度経度で天気を取得します。手動での地域検索は位置情報の許可なしで使えます。[Geocoding API](https://open-meteo.com/en/docs/geocoding-api)・[GeoNames](https://www.geonames.org/)
-- 既定は東京、30分間隔です。15・30・60・120・180分から選択できます。取得処理は一度に1回で、同じ地域の手動再取得は前回の試行から最低1分空けます。429 応答ではサーバー指定の待ち時間を考慮します。自動更新はアプリが前面にいる間に行い、失敗時は同じ地域の最後の成功データを表示します。
+- 既定は東京、30分間隔です。15・30・60・120・180分から選択できます。取得処理は一度に1回で、同じ地域の手動再取得は前回の試行から最低1分空けます。429 応答ではサーバー指定の待ち時間を考慮します。時計画面はアプリが前面にいる間に自動更新します。天気ウィジェットは上記の間隔でバックグラウンドでも更新します。失敗時は同じ地域の最後の成功データを表示します。
 - キー不要の無料エンドポイントは非商用利用向けです。公開時に広告・サブスクリプションなどの商用利用をする場合は、商用プランの契約または自前の配信元が必要です。無料利用の上限は1分あたり600、1時間あたり5,000、1日あたり10,000、月あたり300,000リクエストです。天気データは CC BY 4.0 で、アプリに出典を表示しています。[利用規約](https://open-meteo.com/en/terms)・[利用プラン](https://open-meteo.com/en/pricing)・[データライセンス](https://open-meteo.com/en/license)
 - API 21〜25 では、Open-Meteo の予報・地域検索の2ホストに限り TLS 1.2 を有効にし、OS の信頼ストアまたは同梱した ISRG Root X1・X2 で証明書チェーンを検証します。ホスト名の検証も行います。API 26 以上では OS 標準の HTTPS 設定を使用します。[ISRG の証明書](https://letsencrypt.org/certificates/)・[Android の TLS 対応](https://developer.android.com/reference/javax/net/ssl/SSLSocket)
 - 接続に失敗した場合、`adb logcat -d -s WeatherHttp:W` で DNS、タイムアウト、TLS、証明書の有効期間などの分類を確認できます。ログに緯度・経度や検索語は含まれません。

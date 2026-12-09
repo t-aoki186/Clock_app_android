@@ -1,0 +1,16 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/widget_shape_background" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="vertical" android:gravity="center" android:padding="5dp">
+        <ImageView android:id="@+id/widget_symbol" android:layout_width="32dp" android:layout_height="28dp"
+            android:scaleType="fitCenter" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/widget_degrees" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:includeFontPadding="false" android:textStyle="bold" android:singleLine="true" />
+        <TextView android:id="@+id/widget_condition" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="13sp" android:singleLine="true" />
+        <TextView android:id="@+id/widget_credit" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="11sp" android:text="@string/dashboard_weather_source" />
+    </LinearLayout>
+</FrameLayout>

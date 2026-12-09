@@ -127,6 +127,8 @@ public final class MainActivity extends Activity {
         background.setRunning(false);
         repository.stop();
         if (settingsScreen != null) settingsScreen.onStop();
+        ClockWidgets.refreshAll(this);
+        if (ClockWidgets.hasWeather(this)) WidgetForecastJob.request(this);
         super.onStop();
     }
 

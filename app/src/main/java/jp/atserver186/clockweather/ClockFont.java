@@ -28,24 +28,28 @@ enum ClockFont {
 
     static void install(TextView view) {
         // Called only on the UI thread. Both types retain Android's fallback for Japanese glyphs.
-        if (face == null) face = Typeface.createFromAsset(view.getContext().getAssets(),
-                VARIABLE ? "fonts/google_sans_flex.ttf" : "fonts/google_sans_regular.ttf");
+        if (face == null) face = androidx.core.content.res.ResourcesCompat.getFont(view.getContext(),
+                VARIABLE ? R.font.google_sans_flex : R.font.google_sans_regular);
         view.setTypeface(face);
         view.setFontFeatureSettings("tnum");
     }
 
     static void apply(TextView view, SettingsStore store, boolean date) {
         if (store.useBoldFont()) {
-            if (nunitoBlack == null) nunitoBlack = Typeface.createFromAsset(view.getContext().getAssets(),
-                    "fonts/nunito_black.ttf");
+            if (nunitoBlack == null) nunitoBlack = androidx.core.content.res.ResourcesCompat.getFont(
+                    view.getContext(), R.font.nunito_black);
             if (VARIABLE && view.getFontVariationSettings() != null) view.setFontVariationSettings(null);
             if (view.getTypeface() != nunitoBlack) view.setTypeface(nunitoBlack);
             return;
         }
         if (nunitoBlack != null && view.getTypeface() == nunitoBlack) install(view);
         if (!VARIABLE) return;
-        String axes = "'wght' " + store.fontValue(date, WEIGHT) + ", 'slnt' "
-                + store.fontValue(date, SLANT) + ", 'wdth' " + store.fontValue(date, WIDTH);
+        String axes = axes(store, date);
         if (!axes.equals(view.getFontVariationSettings())) view.setFontVariationSettings(axes);
+    }
+
+    static String axes(SettingsStore store, boolean date) {
+        return "'wght' " + store.fontValue(date, WEIGHT) + ", 'slnt' "
+                + store.fontValue(date, SLANT) + ", 'wdth' " + store.fontValue(date, WIDTH);
     }
 }

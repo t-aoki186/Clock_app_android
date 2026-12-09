@@ -167,7 +167,7 @@ final class WeatherPanel extends LinearLayout {
         weatherIcon.setIcon(iconFor(kind, daylight));
     }
 
-    private static int iconFor(WeatherKind kind, boolean daylight) {
+    static int iconFor(WeatherKind kind, boolean daylight) {
         switch (kind) {
             case CLEAR: return daylight ? R.drawable.ic_material_wb_sunny : R.drawable.ic_material_dark_mode;
             case CLOUD: return R.drawable.ic_weather_cloud_outline;
