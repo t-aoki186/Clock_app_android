@@ -46,6 +46,8 @@ public final class SettingsStore {
     public void setShowSeconds(boolean enabled) { put("seconds", enabled); }
     public boolean showDate() { return values.getBoolean("date", true); }
     boolean useBoldFont() { return values.getBoolean("nunito_black", false); }
+    boolean widgetExtraBold() { return values.getBoolean("widget_nunito_800", false); }
+    void setWidgetExtraBold(boolean enabled) { put("widget_nunito_800", enabled); }
     void setUseBoldFont(boolean enabled) { put("nunito_black", enabled); }
     public void setShowDate(boolean enabled) { put("date", enabled); }
 

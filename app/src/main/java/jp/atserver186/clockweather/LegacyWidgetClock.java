@@ -1,0 +1,142 @@
+package jp.atserver186.clockweather;
+
+import android.app.AlarmManager;
+import android.app.Application;
+import android.app.PendingIntent;
+import android.appwidget.AppWidgetManager;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.view.View;
+import android.widget.RemoteViews;
+
+import java.util.Locale;
+
+/** API 21–25 launchers cannot load a bundled typeface into TextClock. Update just the clock images. */
+public final class LegacyWidgetClock extends BroadcastReceiver {
+    private static final String TICK = "jp.atserver186.clockweather.WIDGET_MINUTE";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static Application active;
+    private static final BroadcastReceiver DISPLAY = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) MAIN.removeCallbacks(SECOND);
+            else refresh(context);
+        }
+    };
+    private static final Runnable SECOND = new Runnable() {
+        @Override public void run() {
+            if (active == null || !interactive(active)) return;
+            SettingsStore settings = new SettingsStore(active);
+            if (!enabled(settings) || !settings.showSeconds()) return;
+            update(active, settings, true);
+            MAIN.postDelayed(this, ClockFormats.nextTickDelay(System.currentTimeMillis(), true));
+        }
+    };
+
+    static boolean enabled(SettingsStore settings) {
+        return Build.VERSION.SDK_INT < 26 && settings.widgetExtraBold();
+    }
+
+    @Override public void onReceive(Context context, Intent intent) {
+        String action = intent.getAction();
+        if (TICK.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+            refresh(context);
+        }
+    }
+
+    private static void refresh(Context context) {
+        SettingsStore settings = new SettingsStore(context);
+        if (enabled(settings) && interactive(context)) update(context, settings, false);
+        schedule(context);
+    }
+
+    private static boolean interactive(Context context) {
+        return ((PowerManager) context.getSystemService(Context.POWER_SERVICE)).isInteractive();
+    }
+
+    static void schedule(Context context) {
+        if (Build.VERSION.SDK_INT >= 26) return;
+        Application app = (Application) context.getApplicationContext();
+        SettingsStore settings = new SettingsStore(app);
+        AppWidgetManager manager = AppWidgetManager.getInstance(app);
+        boolean needed = enabled(settings) && (ids(app, manager, ClockWidgets.Clock.class).length > 0
+                || ids(app, manager, ClockWidgets.Combined.class).length > 0);
+        AlarmManager alarm = (AlarmManager) app.getSystemService(Context.ALARM_SERVICE);
+        Intent tick = new Intent(app, LegacyWidgetClock.class).setAction(TICK);
+        int flags = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
+        PendingIntent next = PendingIntent.getBroadcast(app, 0, tick, needed ? flags : flags | PendingIntent.FLAG_NO_CREATE);
+        MAIN.removeCallbacks(SECOND);
+        if (!needed) {
+            if (next != null) { alarm.cancel(next); next.cancel(); }
+            if (active != null) { active.unregisterReceiver(DISPLAY); active = null; }
+            return;
+        }
+        if (active == null) {
+            active = app;
+            IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
+            filter.addAction(Intent.ACTION_SCREEN_OFF);
+            app.registerReceiver(DISPLAY, filter);
+        }
+        long now = System.currentTimeMillis();
+        // Non-wakeup; restores the display after process eviction without keeping a service alive.
+        scheduleLegacyMinute(alarm, now, next);
+        if (interactive(app) && settings.showSeconds()) MAIN.postDelayed(SECOND, ClockFormats.nextTickDelay(now, true));
+    }
+
+    // Called only below API 26, before exact-alarm permissions existed.
+    @android.annotation.SuppressLint("MissingPermission")
+    private static void scheduleLegacyMinute(AlarmManager alarm, long now, PendingIntent next) {
+        alarm.setExact(AlarmManager.RTC, now + ClockFormats.nextTickDelay(now, false), next);
+    }
+
+    private static int[] ids(Context context, AppWidgetManager manager, Class<?> provider) {
+        return manager.getAppWidgetIds(new ComponentName(context, provider));
+    }
+
+    private static void update(Context context, SettingsStore settings, boolean secondsOnly) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        long now = System.currentTimeMillis();
+        for (Class<?> provider : new Class<?>[]{ClockWidgets.Clock.class, ClockWidgets.Combined.class}) {
+            boolean combined = provider == ClockWidgets.Combined.class;
+            for (int id : ids(context, manager, provider)) {
+                Bundle size = manager.getAppWidgetOptions(id);
+                int width = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
+                int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
+                if (width <= 0) width = combined ? 290 : 150;
+                if (height <= 0) height = combined ? 115 : 78;
+                RemoteViews delta = new RemoteViews(context.getPackageName(), R.layout.widget_dashboard);
+                draw(delta, context, settings, combined ? width * .55f : width, height, now, secondsOnly);
+                manager.partiallyUpdateAppWidget(id, delta);
+            }
+        }
+    }
+
+    static void draw(RemoteViews views, Context context, SettingsStore settings, float width, int height,
+                     long now, boolean secondsOnly) {
+        float size = ClockWidgets.clockSize(settings, width, height);
+        if (settings.showSeconds()) {
+            String seconds = String.format(Locale.ROOT, "%02d", (now / 1000L) % 60);
+            WidgetText.set(views, R.id.widget_bitmap_seconds, context, seconds, Math.min(25, size * .29f),
+                    width * .22f, 0xffffe1ac, settings, false);
+        }
+        if (secondsOnly) return;
+        ClockFormats formats = new ClockFormats(Locale.forLanguageTag(context.getString(R.string.clock_locale_tag)),
+                context.getString(R.string.clock_date_pattern), settings.clockZone(), settings.use24Hour());
+        WidgetText.set(views, R.id.widget_bitmap_time, context, formats.time(now), size, width
+                * (settings.showSeconds() || !settings.use24Hour() ? .75f : .98f), 0xfff5f4fe, settings, false);
+        if (settings.showDate()) WidgetText.set(views, R.id.widget_bitmap_date, context, formats.date(now),
+                Math.min(24, Math.min(width / 15, height * .19f)), width, 0xffdce4f9, settings, false);
+        if (!settings.use24Hour()) WidgetText.set(views, R.id.widget_bitmap_period, context, formats.period(now),
+                Math.min(14, size * .23f), width * .22f, 0xffdce4f9, settings, false);
+        views.setViewVisibility(R.id.widget_bitmap_seconds, settings.showSeconds() ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_bitmap_date, settings.showDate() ? View.VISIBLE : View.GONE);
+        views.setViewVisibility(R.id.widget_bitmap_period, settings.use24Hour() ? View.GONE : View.VISIBLE);
+    }
+}

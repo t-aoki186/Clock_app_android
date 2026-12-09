@@ -64,7 +64,6 @@ final class WeatherPanel extends LinearLayout {
         weatherIcon = new MaterialIcon(context, R.drawable.ic_material_help_outline, 3);
         summary.addView(weatherIcon, new LayoutParams(0, dp(62), 0.42f));
         androidx.appcompat.widget.AppCompatTextView reading = new androidx.appcompat.widget.AppCompatTextView(context);
-        reading.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         reading.setGravity(Gravity.CENTER);
         reading.setMaxLines(1);
         androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
@@ -108,6 +107,16 @@ final class WeatherPanel extends LinearLayout {
         status.setPadding(0, dp(8), 0, dp(8));
         status.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(status, row());
+    }
+
+    void applyFonts(SettingsStore settings, boolean widget) {
+        if (widget && settings.widgetExtraBold()) {
+            for (TextView label : new TextView[]{regionName, currentCondition, high.title, low.title, rain.title,
+                    rain.value, updated, source, status}) ClockFont.widgetExtraBold(label);
+        }
+        for (TextView value : new TextView[]{temperature, feelsLike, high.value, low.value}) {
+            ClockFont.temperature(value, settings, widget);
+        }
     }
 
     private void openProvider() {

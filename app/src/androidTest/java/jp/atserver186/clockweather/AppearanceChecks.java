@@ -29,6 +29,14 @@ final class AppearanceChecks {
     static void run(Activity activity) throws Exception {
         require(activity.getRequestedOrientation() == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE, "manifest orientation");
         View decor = activity.getWindow().getDecorView();
+        require(ancestorWithClick(label(decor, activity.getString(R.string.nav_widget))).performClick(), "widget settings");
+        MaterialSwitch widgetFont = find(decor, MaterialSwitch.class);
+        boolean original = new SettingsStore(activity).widgetExtraBold();
+        try {
+            widgetFont.performClick();
+            require(widgetFont.isChecked() != original && new SettingsStore(activity).widgetExtraBold() != original,
+                    "widget font switch persists");
+        } finally { widgetFont.setChecked(original); }
         View rail = ancestorWithClick(label(decor, activity.getString(R.string.nav_appearance)));
         require(rail.performClick(), "appearance navigation");
         require(find(decor, MaterialSwitch.class) != null, "Material switch");

@@ -165,6 +165,14 @@ public final class SettingsScreen {
                 case WEATHER: addWeather(list); break;
                 case APPEARANCE: addAppearance(list); addBackground(list); break;
                 case DISPLAY: addDisplay(list); break;
+                case WIDGET:
+                    toggle(section(list, 0), R.drawable.ic_material_text_fields,
+                            R.string.widget_nunito_800, R.string.widget_nunito_hint,
+                            settings.widgetExtraBold(), enabled -> {
+                                settings.setWidgetExtraBold(enabled);
+                                ClockWidgets.refreshAll(activity);
+                            });
+                    break;
                 case ABOUT: addAbout(list); break;
             }
         }

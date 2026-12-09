@@ -15,6 +15,25 @@ enum ClockFont {
     static final boolean VARIABLE = Build.VERSION.SDK_INT >= 26;
     private static Typeface face;
     private static Typeface nunitoBlack;
+    private static Typeface extraBold;
+
+    static void widgetExtraBold(TextView view) {
+        if (extraBold == null) extraBold = androidx.core.content.res.ResourcesCompat.getFont(
+                view.getContext(), R.font.nunito_extrabold);
+        if (VARIABLE && view.getFontVariationSettings() != null) view.setFontVariationSettings(null);
+        view.setTypeface(extraBold);
+    }
+
+    static void temperature(TextView view, SettingsStore settings, boolean widget) {
+        String key = widget && settings.widgetExtraBold() ? "800" : settings.useBoldFont() ? "900" : axes(settings, false);
+        if (key.equals(view.getTag(R.id.temperature_font))) return;
+        if (widget && settings.widgetExtraBold()) widgetExtraBold(view);
+        else {
+            install(view);
+            apply(view, settings, false);
+        }
+        view.setTag(R.id.temperature_font, key);
+    }
 
     ClockFont(String tag, int min, int normal, int max, int label) {
         this.tag = tag;

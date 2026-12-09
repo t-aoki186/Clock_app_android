@@ -31,7 +31,13 @@ final class WidgetChecks {
         Class<?>[] kinds = {ClockWidgets.Clock.class, ClockWidgets.Weather.class,
                 ClockWidgets.Combined.class, ClockWidgets.Shape.class};
         AppWidgetHostView[] views = new AppWidgetHostView[kinds.length];
+        android.content.SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        SettingsStore settings = new SettingsStore(context);
+        boolean hadFont = prefs.contains("widget_nunito_800"), oldFont = settings.widgetExtraBold();
+        boolean hadSeconds = prefs.contains("seconds"), oldSeconds = settings.showSeconds();
         try {
+            settings.setWidgetExtraBold(true);
+            settings.setShowSeconds(true);
             host.startListening();
             for (int i = 0; i < kinds.length; i++) {
                 int id = host.allocateAppWidgetId();
@@ -46,15 +52,30 @@ final class WidgetChecks {
             }
             long deadline = SystemClock.elapsedRealtime() + 15000;
             boolean[] ready = {false};
+            String[] firstSecond = {null};
             do {
                 test.runOnMainSync(() -> {
                     ImageView weather = views[1].findViewById(R.id.widget_weather_image);
                     ImageView shape = views[3].findViewById(R.id.widget_shape_background);
-                    ready[0] = views[0].findViewById(R.id.widget_time) != null
+                    boolean legacy = LegacyWidgetClock.enabled(settings);
+                    int time = legacy ? R.id.widget_bitmap_time : R.id.widget_time;
+                    ready[0] = views[0].findViewById(time) != null
                             && views[0].findViewById(R.id.widget_root) != null
                             && weather != null && weather.getDrawable() != null
-                            && views[2].findViewById(R.id.widget_time) != null
+                            && views[2].findViewById(time) != null
                             && shape != null && shape.getDrawable() != null;
+                    if (ready[0] && legacy) {
+                        View seconds = views[0].findViewById(R.id.widget_bitmap_seconds);
+                        String value = seconds.getContentDescription().toString();
+                        if (firstSecond[0] == null) firstSecond[0] = value;
+                        ready[0] = !value.equals(firstSecond[0]);
+                    } else if (ready[0]) {
+                        TextClock clock = views[0].findViewById(R.id.widget_time);
+                        android.graphics.Paint probe = new android.graphics.Paint(clock.getPaint());
+                        float actual = probe.measureText("Wg2850");
+                        probe.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito_extrabold));
+                        ready[0] = Math.abs(actual - probe.measureText("Wg2850")) < .05f;
+                    }
                 });
                 if (ready[0]) return;
                 SystemClock.sleep(200);
@@ -63,6 +84,11 @@ final class WidgetChecks {
         } finally {
             host.stopListening();
             host.deleteHost();
+            android.content.SharedPreferences.Editor restore = prefs.edit();
+            if (hadFont) restore.putBoolean("widget_nunito_800", oldFont); else restore.remove("widget_nunito_800");
+            if (hadSeconds) restore.putBoolean("seconds", oldSeconds); else restore.remove("seconds");
+            restore.commit();
+            test.runOnMainSync(() -> ClockWidgets.refreshAll(context));
         }
     }
 
@@ -71,6 +97,7 @@ final class WidgetChecks {
         test.runOnMainSync(() -> {
             try {
                 SettingsStore settings = new SettingsStore(context);
+                checkTemperatureFonts(context);
                 int count = 0;
                 for (AppWidgetProviderInfo info : AppWidgetManager.getInstance(context).getInstalledProviders()) {
                     if (info.provider.getPackageName().equals(context.getPackageName())) count++;
@@ -92,7 +119,8 @@ final class WidgetChecks {
                         } finally {
                             parcel.recycle();
                         }
-                        if (type == ClockWidgets.Clock.class || type == ClockWidgets.Combined.class) {
+                        if ((type == ClockWidgets.Clock.class || type == ClockWidgets.Combined.class)
+                                && !LegacyWidgetClock.enabled(settings)) {
                             TextClock clock = root.findViewById(R.id.widget_time);
                             if (clock == null || !clock.getFormat24Hour().toString().contains(":")) throw new AssertionError("Clock");
                         }
@@ -101,9 +129,9 @@ final class WidgetChecks {
                             if (image.getDrawable() == null || image.getContentDescription().length() == 0) throw new AssertionError("Weather");
                         }
                         if (type == ClockWidgets.Shape.class) {
-                            TextView condition = root.findViewById(R.id.widget_condition);
+                            ImageView condition = root.findViewById(R.id.widget_condition);
                             if (!context.getString(data == null ? R.string.weather_unknown : data.conditionRes())
-                                    .contentEquals(condition.getText())) throw new AssertionError("Shape");
+                                    .contentEquals(condition.getContentDescription())) throw new AssertionError("Shape");
                         } else if (root.getBackground() != null) throw new AssertionError("Transparent background");
                         if (capture && data != null) savePreview(context, type, root, width, height);
                     }
@@ -111,6 +139,30 @@ final class WidgetChecks {
             } catch (Throwable problem) { failure.set(problem); }
         });
         if (failure.get() != null) throw failure.get();
+    }
+
+    private static void checkTemperatureFonts(Context context) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences("widget-font-check", Context.MODE_PRIVATE);
+        Context isolated = new android.content.ContextWrapper(context) {
+            @Override public android.content.SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
+        };
+        SettingsStore settings = new SettingsStore(isolated);
+        try {
+            TextView clock = new TextView(context), temperature = new TextView(context);
+            ClockFont.install(clock);
+            for (boolean bold : new boolean[]{true, false}) {
+                settings.setUseBoldFont(bold);
+                ClockFont.apply(clock, settings, false);
+                ClockFont.temperature(temperature, settings, false);
+                if (!clock.getTypeface().equals(temperature.getTypeface())) throw new AssertionError("Temperature font sync");
+            }
+            settings.setWidgetExtraBold(true);
+            ClockFont.temperature(temperature, new SettingsStore(isolated), true);
+            android.graphics.Typeface expected = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito_extrabold);
+            if (!expected.equals(temperature.getTypeface())) throw new AssertionError("Widget temperature font");
+            ClockFont.temperature(temperature, settings, false);
+            if (!clock.getTypeface().equals(temperature.getTypeface())) throw new AssertionError("Independent widget font");
+        } finally { prefs.edit().clear().commit(); }
     }
 
     private static void savePreview(Context context, Class<?> type, View root, int widthDp, int heightDp) throws Exception {

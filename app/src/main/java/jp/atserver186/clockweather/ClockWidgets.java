@@ -34,6 +34,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
 
     @Override public void onUpdate(Context context, AppWidgetManager manager, int[] ids) {
         update(context, manager, getClass(), ids);
+        LegacyWidgetClock.schedule(context);
         if (getClass() != Clock.class) WidgetForecastJob.request(context);
     }
 
@@ -42,6 +43,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
     }
 
     @Override public void onDisabled(Context context) {
+        LegacyWidgetClock.schedule(context);
         if (!hasWeather(context)) WidgetForecastJob.cancel(context);
     }
 
@@ -59,6 +61,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
             int[] ids = manager.getAppWidgetIds(new ComponentName(context, type));
             if (ids.length > 0) update(context, manager, type, ids);
         }
+        LegacyWidgetClock.schedule(context);
     }
 
     private static void update(Context context, AppWidgetManager manager, Class<?> type, int[] ids) {
@@ -95,11 +98,13 @@ public abstract class ClockWidgets extends AppWidgetProvider {
                 reading = Math.round(f ? data.temperatureC * 1.8 + 32 : data.temperatureC)
                         + context.getString(f ? R.string.dashboard_unit_fahrenheit : R.string.dashboard_unit_celsius);
             }
-            views.setTextViewText(R.id.widget_degrees, reading);
-            views.setTextViewTextSize(R.id.widget_degrees, TypedValue.COMPLEX_UNIT_DIP,
-                    Math.max(18, Math.min(48, Math.min(width * .32f, height * .3f))));
-            views.setTextViewText(R.id.widget_condition, context.getString(data == null ? R.string.weather_unknown : data.conditionRes()));
-            for (int id : new int[]{R.id.widget_condition, R.id.widget_degrees, R.id.widget_credit}) views.setTextColor(id, ink);
+            WidgetText.set(views, R.id.widget_degrees, context, reading,
+                    Math.max(18, Math.min(48, Math.min(width * .32f, height * .3f))), width * .85f, ink, settings, true);
+            WidgetText.set(views, R.id.widget_condition, context,
+                    context.getString(data == null ? R.string.weather_unknown : data.conditionRes()),
+                    13, width * .85f, ink, settings, false);
+            WidgetText.set(views, R.id.widget_credit, context, context.getString(R.string.dashboard_weather_source),
+                    11, width * .85f, ink, settings, false);
         } else {
             if (type != Weather.class) {
                 views.removeAllViews(R.id.widget_clock_slot);
@@ -116,11 +121,13 @@ public abstract class ClockWidgets extends AppWidgetProvider {
     }
 
     private static RemoteViews clock(Context context, SettingsStore settings, float width, int height) {
-        RemoteViews face = new RemoteViews(context.getPackageName(), settings.useBoldFont()
-                ? R.layout.widget_clock_bold : R.layout.widget_clock_normal);
+        boolean legacy = LegacyWidgetClock.enabled(settings);
+        int layout = legacy ? R.layout.widget_clock_raster : settings.widgetExtraBold() ? R.layout.widget_clock_extrabold
+                : settings.useBoldFont() ? R.layout.widget_clock_bold : R.layout.widget_clock_normal;
+        RemoteViews face = new RemoteViews(context.getPackageName(), layout);
         float timeWidth = width;
         float dateWidth = width;
-        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont()) {
+        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont() && !settings.widgetExtraBold()) {
             String axes = ClockFont.axes(settings, false);
             face.setString(R.id.widget_time, "setFontVariationSettings", axes);
             face.setString(R.id.widget_seconds, "setFontVariationSettings", axes);
@@ -128,8 +135,11 @@ public abstract class ClockWidgets extends AppWidgetProvider {
             timeWidth /= Math.max(1f, settings.fontValue(false, ClockFont.WIDTH) / 100f);
             dateWidth /= Math.max(1f, settings.fontValue(true, ClockFont.WIDTH) / 100f);
         }
-        float size = Math.max(12, Math.min(200, Math.min(timeWidth / (settings.showSeconds() || !settings.use24Hour()
-                ? 3.4f : 2.95f), height * (settings.showDate() ? .58f : .8f))));
+        float size = clockSize(settings, timeWidth, height);
+        if (legacy) {
+            LegacyWidgetClock.draw(face, context, settings, width, height, System.currentTimeMillis(), false);
+            return face;
+        }
         String zone = settings.useDeviceZone() ? null : settings.zoneId();
         configureClock(face, R.id.widget_time, settings.use24Hour() ? "HH:mm" : "h:mm", zone, size);
         configureClock(face, R.id.widget_seconds, "ss", zone, Math.min(25, size * .29f));
@@ -140,6 +150,11 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         face.setViewVisibility(R.id.widget_period, settings.use24Hour() ? View.GONE : View.VISIBLE);
         face.setViewVisibility(R.id.widget_date, settings.showDate() ? View.VISIBLE : View.GONE);
         return face;
+    }
+
+    static float clockSize(SettingsStore settings, float width, int height) {
+        return Math.max(12, Math.min(200, Math.min(width / (settings.showSeconds() || !settings.use24Hour()
+                ? 3.4f : 2.95f), height * (settings.showDate() ? .58f : .8f))));
     }
 
     private static Bitmap shapeBackground(boolean day) {
@@ -174,6 +189,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         config.densityDpi = 160;
         Context themed = new ContextThemeWrapper(context.createConfigurationContext(config), R.style.AppTheme);
         WeatherPanel panel = new WeatherPanel(themed);
+        panel.applyFonts(settings, true);
         panel.setColors(0xfff5f4fe, 0xffdce4f9);
         panel.update(region, data, false, false, settings.fahrenheit(), day, false);
         panel.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),

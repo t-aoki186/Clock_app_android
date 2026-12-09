@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable clockTick = this::tick;
+    private final Runnable widgetFontsChanged = () -> ClockWidgets.refreshAll(this);
     private final Runnable shiftTick = this::shift;
     private final BroadcastReceiver clockChanges = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -127,6 +128,7 @@ public final class MainActivity extends Activity {
         background.setRunning(false);
         repository.stop();
         if (settingsScreen != null) settingsScreen.onStop();
+        main.removeCallbacks(widgetFontsChanged);
         ClockWidgets.refreshAll(this);
         if (ClockWidgets.hasWeather(this)) WidgetForecastJob.request(this);
         super.onStop();
@@ -199,7 +201,11 @@ public final class MainActivity extends Activity {
     private void openSettings() {
         if (settingsScreen != null) return;
         settingsScreen = new SettingsScreen(this, settings, images, repository, this::closeSettings,
-                this::applySettings, () -> dashboard.clock.applyFonts(settings));
+                this::applySettings, () -> {
+                    applyDashboardFonts();
+                    main.removeCallbacks(widgetFontsChanged);
+                    main.postDelayed(widgetFontsChanged, 300);
+                });
         settingsLayer.addView(settingsScreen.view(), fill());
         dashboard.setVisibility(View.INVISIBLE);
         settingsLayer.setVisibility(View.VISIBLE);
@@ -271,8 +277,13 @@ public final class MainActivity extends Activity {
     }
 
     private void configureClock() {
-        dashboard.clock.applyFonts(settings);
+        applyDashboardFonts();
         dashboard.clock.configure(settings.clockZone(), settings.use24Hour(), settings.showSeconds(), settings.showDate());
+    }
+
+    private void applyDashboardFonts() {
+        dashboard.clock.applyFonts(settings);
+        dashboard.weather.applyFonts(settings, false);
     }
 
     private void tick() {
