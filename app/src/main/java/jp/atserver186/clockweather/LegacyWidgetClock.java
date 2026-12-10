@@ -19,7 +19,7 @@ import android.widget.RemoteViews;
 
 import java.util.Locale;
 
-/** API 21–25 launchers cannot load a bundled typeface into TextClock. Update just the clock images. */
+/** Render bundled clock glyphs in the provider process, including for restricted launcher contexts. */
 public final class LegacyWidgetClock extends BroadcastReceiver {
     private static final String TICK = "jp.atserver186.clockweather.WIDGET_MINUTE";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -41,11 +41,15 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     };
 
     static boolean enabled(SettingsStore settings) {
-        return Build.VERSION.SDK_INT < 26 && (settings.widgetClockBlack() || settings.useBoldFont());
+        return settings.widgetClockBlack() || settings.useBoldFont();
     }
 
     @Override public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+            ClockWidgets.refreshAll(context);
+            return;
+        }
         if (TICK.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
             refresh(context);
         }
@@ -62,7 +66,7 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     }
 
     static void schedule(Context context) {
-        if (Build.VERSION.SDK_INT >= 26) return;
+
         Application app = (Application) context.getApplicationContext();
         SettingsStore settings = new SettingsStore(app);
         AppWidgetManager manager = AppWidgetManager.getInstance(app);
@@ -82,18 +86,25 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
             active = app;
             IntentFilter filter = new IntentFilter(Intent.ACTION_SCREEN_ON);
             filter.addAction(Intent.ACTION_SCREEN_OFF);
+            if (Build.VERSION.SDK_INT >= 31) filter.addAction(Intent.ACTION_TIME_TICK);
             app.registerReceiver(DISPLAY, filter);
         }
         long now = System.currentTimeMillis();
         // Non-wakeup; restores the display after process eviction without keeping a service alive.
-        scheduleLegacyMinute(alarm, now, next);
+        long nextMinute = now + ClockFormats.nextTickDelay(now, false);
+        if (Build.VERSION.SDK_INT >= 31) {
+            // TIME_TICK drives visible minutes. This non-wakeup backup can restart an evicted process.
+            alarm.set(AlarmManager.RTC, nextMinute, next);
+        } else {
+            scheduleExactMinute(alarm, nextMinute, next);
+        }
         if (interactive(app) && settings.showSeconds()) MAIN.postDelayed(SECOND, ClockFormats.nextTickDelay(now, true));
     }
 
-    // Called only below API 26, before exact-alarm permissions existed.
+    // Called only below API 31, before exact-alarm permissions existed.
     @android.annotation.SuppressLint("MissingPermission")
-    private static void scheduleLegacyMinute(AlarmManager alarm, long now, PendingIntent next) {
-        alarm.setExact(AlarmManager.RTC, now + ClockFormats.nextTickDelay(now, false), next);
+    private static void scheduleExactMinute(AlarmManager alarm, long nextMinute, PendingIntent next) {
+        alarm.setExact(AlarmManager.RTC, nextMinute, next);
     }
 
     private static int[] ids(Context context, AppWidgetManager manager, Class<?> provider) {

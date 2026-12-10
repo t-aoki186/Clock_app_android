@@ -121,12 +121,15 @@ public abstract class ClockWidgets extends AppWidgetProvider {
     }
 
     private static RemoteViews clock(Context context, SettingsStore settings, float width, int height) {
-        boolean legacy = LegacyWidgetClock.enabled(settings);
-        int layout = legacy ? R.layout.widget_clock_raster : (settings.widgetClockBlack() || settings.useBoldFont()) ? R.layout.widget_clock_bold : R.layout.widget_clock_normal;
-        RemoteViews face = new RemoteViews(context.getPackageName(), layout);
+        if (LegacyWidgetClock.enabled(settings)) {
+            RemoteViews face = new RemoteViews(context.getPackageName(), R.layout.widget_clock_raster);
+            LegacyWidgetClock.draw(face, context, settings, width, height, System.currentTimeMillis(), false);
+            return face;
+        }
+        RemoteViews face = new RemoteViews(context.getPackageName(), R.layout.widget_clock_normal);
         float timeWidth = width;
         float dateWidth = width;
-        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont() && !settings.widgetClockBlack()) {
+        if (android.os.Build.VERSION.SDK_INT >= 35) {
             String axes = ClockFont.axes(settings, false);
             face.setString(R.id.widget_time, "setFontVariationSettings", axes);
             face.setString(R.id.widget_seconds, "setFontVariationSettings", axes);
@@ -135,10 +138,6 @@ public abstract class ClockWidgets extends AppWidgetProvider {
             dateWidth /= Math.max(1f, settings.fontValue(true, ClockFont.WIDTH) / 100f);
         }
         float size = clockSize(settings, timeWidth, height);
-        if (legacy) {
-            LegacyWidgetClock.draw(face, context, settings, width, height, System.currentTimeMillis(), false);
-            return face;
-        }
         String zone = settings.useDeviceZone() ? null : settings.zoneId();
         configureClock(face, R.id.widget_time, settings.use24Hour() ? "HH:mm" : "h:mm", zone, size);
         configureClock(face, R.id.widget_seconds, "ss", zone, Math.min(25, size * .29f));

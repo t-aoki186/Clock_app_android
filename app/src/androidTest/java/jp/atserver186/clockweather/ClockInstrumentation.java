@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class ClockInstrumentation extends Instrumentation {
     private boolean liveWeather;
     private boolean captureUi;
+    private String glyphSample;
     private boolean widgetHost;
 
     @Override public void onCreate(Bundle arguments) {
@@ -24,6 +25,7 @@ public final class ClockInstrumentation extends Instrumentation {
         liveWeather = arguments != null && "true".equals(arguments.getString("live_weather"));
         captureUi = arguments != null && "true".equals(arguments.getString("capture_ui"));
         widgetHost = arguments != null && "true".equals(arguments.getString("widget_host"));
+        glyphSample = arguments == null ? null : arguments.getString("glyph_sample");
         start();
     }
 
@@ -31,6 +33,11 @@ public final class ClockInstrumentation extends Instrumentation {
         Bundle report = new Bundle();
         try {
             Context context = getTargetContext();
+            if (glyphSample != null) {
+                runOnMainSync(() -> WidgetGlyphSamples.write(context, glyphSample));
+                finish(Activity.RESULT_OK, report);
+                return;
+            }
             WeatherChecks.run(context);
             WeatherTlsChecks.run();
             BackgroundChecks.run(this, context);

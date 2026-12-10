@@ -59,24 +59,18 @@ final class WidgetChecks {
                 test.runOnMainSync(() -> {
                     ImageView weather = views[1].findViewById(R.id.widget_weather_image);
                     ImageView shape = views[3].findViewById(R.id.widget_shape_background);
-                    boolean legacy = LegacyWidgetClock.enabled(settings);
-                    int time = legacy ? R.id.widget_bitmap_time : R.id.widget_time;
-                    ready[0] = views[0].findViewById(time) != null
+                    ImageView clock = views[0].findViewById(R.id.widget_bitmap_time);
+                    ImageView combinedClock = views[2].findViewById(R.id.widget_bitmap_time);
+                    ready[0] = clock != null && clock.getDrawable() != null
                             && views[0].findViewById(R.id.widget_root) != null
                             && weather != null && weather.getDrawable() != null
-                            && views[2].findViewById(time) != null
+                            && combinedClock != null && combinedClock.getDrawable() != null
                             && shape != null && shape.getDrawable() != null;
-                    if (ready[0] && legacy) {
+                    if (ready[0]) {
                         View seconds = views[0].findViewById(R.id.widget_bitmap_seconds);
                         String value = seconds.getContentDescription().toString();
                         if (firstSecond[0] == null) firstSecond[0] = value;
                         ready[0] = !value.equals(firstSecond[0]);
-                    } else if (ready[0]) {
-                        TextClock clock = views[0].findViewById(R.id.widget_time);
-                        android.graphics.Paint probe = new android.graphics.Paint(clock.getPaint());
-                        float actual = probe.measureText("Wg2850");
-                        probe.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito_black));
-                        ready[0] = Math.abs(actual - probe.measureText("Wg2850")) < .05f;
                     }
                 });
                 if (ready[0]) return;
