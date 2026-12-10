@@ -2,8 +2,8 @@
     <item name="temperature_font" type="id" />
     <string name="nav_widget">ウィジェット</string>
     <string name="nav_widget_hint">ホーム画面の文字設定</string>
-    <string name="widget_clock_nunito">時計に Nunito ExtraBold を使う</string>
-    <string name="widget_clock_nunito_hint">「時計」と「時計と天気」の時刻・日付を太さ800で表示します。</string>
+    <string name="widget_clock_nunito">時計に Nunito Black を使う</string>
+    <string name="widget_clock_nunito_hint">「時計」と「時計と天気」の時刻・日付を太さ900で表示します。</string>
     <string name="widget_nunito_800">天気に Nunito ExtraBold を使う</string>
     <string name="widget_nunito_hint">天気の文字を太さ800で表示します。オフのとき、気温は時計のフォントに合わせます。</string>
     <style name="WidgetExtraBoldFace"><item name="widgetClockFont">@font/nunito_extrabold</item></style>

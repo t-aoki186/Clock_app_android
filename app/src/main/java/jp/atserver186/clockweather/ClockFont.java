@@ -53,12 +53,16 @@ enum ClockFont {
         view.setFontFeatureSettings("tnum");
     }
 
+    static void black(TextView view) {
+        if (nunitoBlack == null) nunitoBlack = androidx.core.content.res.ResourcesCompat.getFont(
+                view.getContext(), R.font.nunito_black);
+        if (VARIABLE && view.getFontVariationSettings() != null) view.setFontVariationSettings(null);
+        if (view.getTypeface() != nunitoBlack) view.setTypeface(nunitoBlack);
+    }
+
     static void apply(TextView view, SettingsStore store, boolean date) {
         if (store.useBoldFont()) {
-            if (nunitoBlack == null) nunitoBlack = androidx.core.content.res.ResourcesCompat.getFont(
-                    view.getContext(), R.font.nunito_black);
-            if (VARIABLE && view.getFontVariationSettings() != null) view.setFontVariationSettings(null);
-            if (view.getTypeface() != nunitoBlack) view.setTypeface(nunitoBlack);
+            black(view);
             return;
         }
         if (nunitoBlack != null && view.getTypeface() == nunitoBlack) install(view);

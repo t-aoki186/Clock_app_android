@@ -169,8 +169,8 @@ public final class SettingsScreen {
                     LinearLayout widgetFonts = section(list, 0);
                     toggle(widgetFonts, R.drawable.ic_material_text_fields,
                             R.string.widget_clock_nunito, R.string.widget_clock_nunito_hint,
-                            settings.widgetClockExtraBold(), enabled -> {
-                                settings.setWidgetClockExtraBold(enabled);
+                            settings.widgetClockBlack(), enabled -> {
+                                settings.setWidgetClockBlack(enabled);
                                 ClockWidgets.refreshAll(activity);
                             });
                     toggle(widgetFonts, R.drawable.ic_material_text_fields,

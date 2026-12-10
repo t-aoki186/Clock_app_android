@@ -34,11 +34,11 @@ final class WidgetChecks {
         android.content.SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         SettingsStore settings = new SettingsStore(context);
         boolean hadFont = prefs.contains("widget_nunito_800"), oldFont = settings.widgetExtraBold();
-        boolean hadClock = prefs.contains("widget_clock_nunito_800"), oldClock = settings.widgetClockExtraBold();
+        boolean hadClock = prefs.contains("widget_clock_nunito_800"), oldClock = settings.widgetClockBlack();
         boolean hadSeconds = prefs.contains("seconds"), oldSeconds = settings.showSeconds();
         try {
             settings.setWidgetExtraBold(false);
-            settings.setWidgetClockExtraBold(true);
+            settings.setWidgetClockBlack(true);
             settings.setShowSeconds(true);
             host.startListening();
             for (int i = 0; i < kinds.length; i++) {
@@ -75,7 +75,7 @@ final class WidgetChecks {
                         TextClock clock = views[0].findViewById(R.id.widget_time);
                         android.graphics.Paint probe = new android.graphics.Paint(clock.getPaint());
                         float actual = probe.measureText("Wg2850");
-                        probe.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito_extrabold));
+                        probe.setTypeface(androidx.core.content.res.ResourcesCompat.getFont(context, R.font.nunito_black));
                         ready[0] = Math.abs(actual - probe.measureText("Wg2850")) < .05f;
                     }
                 });

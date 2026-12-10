@@ -34,7 +34,8 @@ final class WidgetText {
                                  int color, SettingsStore settings, Role role, float scale) {
         TextView label = new TextView(context);
         if (role == Role.TEMPERATURE) ClockFont.temperature(label, settings, true);
-        else if (role == Role.CLOCK ? settings.widgetClockExtraBold() : settings.widgetExtraBold()) ClockFont.widgetExtraBold(label);
+        else if (role == Role.CLOCK) ClockFont.black(label);
+        else if (settings.widgetExtraBold()) ClockFont.widgetExtraBold(label);
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(1, sizeDp * scale));
         float available = Math.max(1, Math.min(600, maxWidthDp * scale) - 4);
         float advance = label.getPaint().measureText(text);

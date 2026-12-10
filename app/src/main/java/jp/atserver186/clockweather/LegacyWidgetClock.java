@@ -41,7 +41,7 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     };
 
     static boolean enabled(SettingsStore settings) {
-        return Build.VERSION.SDK_INT < 26 && settings.widgetClockExtraBold();
+        return Build.VERSION.SDK_INT < 26 && (settings.widgetClockBlack() || settings.useBoldFont());
     }
 
     @Override public void onReceive(Context context, Intent intent) {

@@ -122,12 +122,11 @@ public abstract class ClockWidgets extends AppWidgetProvider {
 
     private static RemoteViews clock(Context context, SettingsStore settings, float width, int height) {
         boolean legacy = LegacyWidgetClock.enabled(settings);
-        int layout = legacy ? R.layout.widget_clock_raster : settings.widgetClockExtraBold() ? R.layout.widget_clock_extrabold
-                : settings.useBoldFont() ? R.layout.widget_clock_bold : R.layout.widget_clock_normal;
+        int layout = legacy ? R.layout.widget_clock_raster : (settings.widgetClockBlack() || settings.useBoldFont()) ? R.layout.widget_clock_bold : R.layout.widget_clock_normal;
         RemoteViews face = new RemoteViews(context.getPackageName(), layout);
         float timeWidth = width;
         float dateWidth = width;
-        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont() && !settings.widgetClockExtraBold()) {
+        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont() && !settings.widgetClockBlack()) {
             String axes = ClockFont.axes(settings, false);
             face.setString(R.id.widget_time, "setFontVariationSettings", axes);
             face.setString(R.id.widget_seconds, "setFontVariationSettings", axes);
