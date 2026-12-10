@@ -31,10 +31,10 @@ final class AppearanceChecks {
         View decor = activity.getWindow().getDecorView();
         require(ancestorWithClick(label(decor, activity.getString(R.string.nav_widget))).performClick(), "widget settings");
         MaterialSwitch widgetFont = find(decor, MaterialSwitch.class);
-        boolean original = new SettingsStore(activity).widgetExtraBold();
+        boolean original = new SettingsStore(activity).widgetClockExtraBold();
         try {
             widgetFont.performClick();
-            require(widgetFont.isChecked() != original && new SettingsStore(activity).widgetExtraBold() != original,
+            require(widgetFont.isChecked() != original && new SettingsStore(activity).widgetClockExtraBold() != original,
                     "widget font switch persists");
         } finally { widgetFont.setChecked(original); }
         View rail = ancestorWithClick(label(decor, activity.getString(R.string.nav_appearance)));

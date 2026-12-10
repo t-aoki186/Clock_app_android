@@ -47,7 +47,13 @@ public final class SettingsStore {
     public boolean showDate() { return values.getBoolean("date", true); }
     boolean useBoldFont() { return values.getBoolean("nunito_black", false); }
     boolean widgetExtraBold() { return values.getBoolean("widget_nunito_800", false); }
-    void setWidgetExtraBold(boolean enabled) { put("widget_nunito_800", enabled); }
+    boolean widgetClockExtraBold() { return values.getBoolean("widget_clock_nunito_800", widgetExtraBold()); }
+    void setWidgetClockExtraBold(boolean enabled) { put("widget_clock_nunito_800", enabled); }
+    void setWidgetExtraBold(boolean enabled) {
+        // Keep the previous shared choice when the weather preference first changes.
+        values.edit().putBoolean("widget_clock_nunito_800", widgetClockExtraBold())
+                .putBoolean("widget_nunito_800", enabled).apply();
+    }
     void setUseBoldFont(boolean enabled) { put("nunito_black", enabled); }
     public void setShowDate(boolean enabled) { put("date", enabled); }
 

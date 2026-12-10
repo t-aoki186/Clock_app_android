@@ -34,9 +34,11 @@ final class WidgetChecks {
         android.content.SharedPreferences prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE);
         SettingsStore settings = new SettingsStore(context);
         boolean hadFont = prefs.contains("widget_nunito_800"), oldFont = settings.widgetExtraBold();
+        boolean hadClock = prefs.contains("widget_clock_nunito_800"), oldClock = settings.widgetClockExtraBold();
         boolean hadSeconds = prefs.contains("seconds"), oldSeconds = settings.showSeconds();
         try {
-            settings.setWidgetExtraBold(true);
+            settings.setWidgetExtraBold(false);
+            settings.setWidgetClockExtraBold(true);
             settings.setShowSeconds(true);
             host.startListening();
             for (int i = 0; i < kinds.length; i++) {
@@ -86,6 +88,7 @@ final class WidgetChecks {
             host.deleteHost();
             android.content.SharedPreferences.Editor restore = prefs.edit();
             if (hadFont) restore.putBoolean("widget_nunito_800", oldFont); else restore.remove("widget_nunito_800");
+            if (hadClock) restore.putBoolean("widget_clock_nunito_800", oldClock); else restore.remove("widget_clock_nunito_800");
             if (hadSeconds) restore.putBoolean("seconds", oldSeconds); else restore.remove("seconds");
             restore.commit();
             test.runOnMainSync(() -> ClockWidgets.refreshAll(context));

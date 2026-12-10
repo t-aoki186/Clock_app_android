@@ -15,13 +15,15 @@ final class WidgetText {
         @Override protected int sizeOf(String key, Bitmap bitmap) { return bitmap.getByteCount(); }
     };
 
+    enum Role { CLOCK, TEMPERATURE, WEATHER }
+
     static void set(RemoteViews views, int id, Context context, String text, float sizeDp,
-                    float maxWidthDp, int color, SettingsStore settings, boolean temperature) {
+                    float maxWidthDp, int color, SettingsStore settings, Role role) {
         float scale = Math.min(2, context.getResources().getDisplayMetrics().density);
         String key = id == R.id.widget_bitmap_seconds ? text + "/" + sizeDp + "/" + maxWidthDp + "/" + scale : null;
         Bitmap bitmap = key == null ? null : SECONDS.get(key);
         if (bitmap == null) {
-            bitmap = render(context, text, sizeDp, maxWidthDp, color, settings, temperature, scale);
+            bitmap = render(context, text, sizeDp, maxWidthDp, color, settings, role, scale);
             if (key != null) SECONDS.put(key, bitmap);
         }
         views.setImageViewBitmap(id, bitmap);
@@ -29,10 +31,10 @@ final class WidgetText {
     }
 
     private static Bitmap render(Context context, String text, float sizeDp, float maxWidthDp,
-                                 int color, SettingsStore settings, boolean temperature, float scale) {
+                                 int color, SettingsStore settings, Role role, float scale) {
         TextView label = new TextView(context);
-        if (temperature) ClockFont.temperature(label, settings, true);
-        else if (settings.widgetExtraBold()) ClockFont.widgetExtraBold(label);
+        if (role == Role.TEMPERATURE) ClockFont.temperature(label, settings, true);
+        else if (role == Role.CLOCK ? settings.widgetClockExtraBold() : settings.widgetExtraBold()) ClockFont.widgetExtraBold(label);
         label.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(1, sizeDp * scale));
         float available = Math.max(1, Math.min(600, maxWidthDp * scale) - 4);
         float advance = label.getPaint().measureText(text);

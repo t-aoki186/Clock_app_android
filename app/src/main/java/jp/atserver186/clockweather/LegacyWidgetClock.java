@@ -41,7 +41,7 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     };
 
     static boolean enabled(SettingsStore settings) {
-        return Build.VERSION.SDK_INT < 26 && settings.widgetExtraBold();
+        return Build.VERSION.SDK_INT < 26 && settings.widgetClockExtraBold();
     }
 
     @Override public void onReceive(Context context, Intent intent) {
@@ -124,17 +124,17 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
         if (settings.showSeconds()) {
             String seconds = String.format(Locale.ROOT, "%02d", (now / 1000L) % 60);
             WidgetText.set(views, R.id.widget_bitmap_seconds, context, seconds, Math.min(25, size * .29f),
-                    width * .22f, 0xffffe1ac, settings, false);
+                    width * .22f, 0xffffe1ac, settings, WidgetText.Role.CLOCK);
         }
         if (secondsOnly) return;
         ClockFormats formats = new ClockFormats(Locale.forLanguageTag(context.getString(R.string.clock_locale_tag)),
                 context.getString(R.string.clock_date_pattern), settings.clockZone(), settings.use24Hour());
         WidgetText.set(views, R.id.widget_bitmap_time, context, formats.time(now), size, width
-                * (settings.showSeconds() || !settings.use24Hour() ? .75f : .98f), 0xfff5f4fe, settings, false);
+                * (settings.showSeconds() || !settings.use24Hour() ? .75f : .98f), 0xfff5f4fe, settings, WidgetText.Role.CLOCK);
         if (settings.showDate()) WidgetText.set(views, R.id.widget_bitmap_date, context, formats.date(now),
-                Math.min(24, Math.min(width / 15, height * .19f)), width, 0xffdce4f9, settings, false);
+                Math.min(24, Math.min(width / 15, height * .19f)), width, 0xffdce4f9, settings, WidgetText.Role.CLOCK);
         if (!settings.use24Hour()) WidgetText.set(views, R.id.widget_bitmap_period, context, formats.period(now),
-                Math.min(14, size * .23f), width * .22f, 0xffdce4f9, settings, false);
+                Math.min(14, size * .23f), width * .22f, 0xffdce4f9, settings, WidgetText.Role.CLOCK);
         views.setViewVisibility(R.id.widget_bitmap_seconds, settings.showSeconds() ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_bitmap_date, settings.showDate() ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_bitmap_period, settings.use24Hour() ? View.GONE : View.VISIBLE);

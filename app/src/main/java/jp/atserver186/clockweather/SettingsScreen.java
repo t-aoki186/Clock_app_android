@@ -166,7 +166,14 @@ public final class SettingsScreen {
                 case APPEARANCE: addAppearance(list); addBackground(list); break;
                 case DISPLAY: addDisplay(list); break;
                 case WIDGET:
-                    toggle(section(list, 0), R.drawable.ic_material_text_fields,
+                    LinearLayout widgetFonts = section(list, 0);
+                    toggle(widgetFonts, R.drawable.ic_material_text_fields,
+                            R.string.widget_clock_nunito, R.string.widget_clock_nunito_hint,
+                            settings.widgetClockExtraBold(), enabled -> {
+                                settings.setWidgetClockExtraBold(enabled);
+                                ClockWidgets.refreshAll(activity);
+                            });
+                    toggle(widgetFonts, R.drawable.ic_material_text_fields,
                             R.string.widget_nunito_800, R.string.widget_nunito_hint,
                             settings.widgetExtraBold(), enabled -> {
                                 settings.setWidgetExtraBold(enabled);

@@ -99,12 +99,12 @@ public abstract class ClockWidgets extends AppWidgetProvider {
                         + context.getString(f ? R.string.dashboard_unit_fahrenheit : R.string.dashboard_unit_celsius);
             }
             WidgetText.set(views, R.id.widget_degrees, context, reading,
-                    Math.max(18, Math.min(48, Math.min(width * .32f, height * .3f))), width * .85f, ink, settings, true);
+                    Math.max(18, Math.min(48, Math.min(width * .32f, height * .3f))), width * .85f, ink, settings, WidgetText.Role.TEMPERATURE);
             WidgetText.set(views, R.id.widget_condition, context,
                     context.getString(data == null ? R.string.weather_unknown : data.conditionRes()),
-                    13, width * .85f, ink, settings, false);
+                    13, width * .85f, ink, settings, WidgetText.Role.WEATHER);
             WidgetText.set(views, R.id.widget_credit, context, context.getString(R.string.dashboard_weather_source),
-                    11, width * .85f, ink, settings, false);
+                    11, width * .85f, ink, settings, WidgetText.Role.WEATHER);
         } else {
             if (type != Weather.class) {
                 views.removeAllViews(R.id.widget_clock_slot);
@@ -122,12 +122,12 @@ public abstract class ClockWidgets extends AppWidgetProvider {
 
     private static RemoteViews clock(Context context, SettingsStore settings, float width, int height) {
         boolean legacy = LegacyWidgetClock.enabled(settings);
-        int layout = legacy ? R.layout.widget_clock_raster : settings.widgetExtraBold() ? R.layout.widget_clock_extrabold
+        int layout = legacy ? R.layout.widget_clock_raster : settings.widgetClockExtraBold() ? R.layout.widget_clock_extrabold
                 : settings.useBoldFont() ? R.layout.widget_clock_bold : R.layout.widget_clock_normal;
         RemoteViews face = new RemoteViews(context.getPackageName(), layout);
         float timeWidth = width;
         float dateWidth = width;
-        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont() && !settings.widgetExtraBold()) {
+        if (android.os.Build.VERSION.SDK_INT >= 35 && !settings.useBoldFont() && !settings.widgetClockExtraBold()) {
             String axes = ClockFont.axes(settings, false);
             face.setString(R.id.widget_time, "setFontVariationSettings", axes);
             face.setString(R.id.widget_seconds, "setFontVariationSettings", axes);
