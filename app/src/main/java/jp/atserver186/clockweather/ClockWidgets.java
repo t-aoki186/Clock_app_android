@@ -39,7 +39,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
     }
 
     @Override public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, Bundle options) {
-        update(context, manager, getClass(), new int[]{id});
+        onUpdate(context, manager, new int[]{id});
     }
 
     @Override public void onDisabled(Context context) {
@@ -64,7 +64,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         LegacyWidgetClock.schedule(context);
     }
 
-    private static void update(Context context, AppWidgetManager manager, Class<?> type, int[] ids) {
+    static void update(Context context, AppWidgetManager manager, Class<?> type, int[] ids) {
         SettingsStore settings = new SettingsStore(context);
         Region region = settings.region();
         WeatherSnapshot data = type == Clock.class ? null : new WeatherCache(context).get(region);

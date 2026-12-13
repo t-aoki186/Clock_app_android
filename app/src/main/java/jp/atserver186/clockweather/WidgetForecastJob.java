@@ -24,33 +24,67 @@ public final class WidgetForecastJob extends JobService {
     private Future<?> task;
     private int generation;
 
-    private static boolean due(Context context, SettingsStore settings, Region region) {
-        long now = System.currentTimeMillis();
+    private static final int NEXT_ID = ID + 1;
+    private static int runningId;
+
+    private static long nextFetch(Context context, SettingsStore settings, Region region, long now) {
         SharedPreferences limits = context.getSharedPreferences("widget_weather", MODE_PRIVATE);
-        if (limits.getLong("retry_after", 0) > now) return false;
-        long elapsed = now - limits.getLong("last_request", 0);
-        if (elapsed >= 0 && elapsed < 60_000L && region.cacheKey().equals(limits.getString("last_region", ""))) return false;
+        long next = limits.getLong("retry_after", 0);
+        long last = limits.getLong("last_request", 0);
+        if (last <= now && region.cacheKey().equals(limits.getString("last_region", ""))) {
+            next = Math.max(next, last + 5 * 60_000L);
+        }
         WeatherSnapshot cached = new WeatherCache(context).get(region);
-        return cached == null || cached.fetchedAt > now || now - cached.fetchedAt >= settings.refreshMinutes() * 60_000L;
+        if (cached != null && cached.fetchedAt <= now) {
+            next = Math.max(next, cached.fetchedAt + settings.refreshMinutes() * 60_000L);
+        }
+        return Math.max(now, next);
     }
 
     static void request(Context context) {
+        if (runningId == 0) schedule(context, 0);
+    }
+
+    private static void schedule(Context context, int finishingId) {
+        if (!ClockWidgets.hasWeather(context)) return;
         SettingsStore settings = new SettingsStore(context);
-        if (!due(context, settings, settings.region())) return;
+        Region region = settings.region();
+        long now = System.currentTimeMillis();
+        long due = nextFetch(context, settings, region, now);
         JobScheduler scheduler = (JobScheduler) context.getSystemService(JOB_SCHEDULER_SERVICE);
-        for (JobInfo job : scheduler.getAllPendingJobs()) if (job.getId() == ID) return;
-        scheduler.schedule(new JobInfo.Builder(ID, new ComponentName(context, WidgetForecastJob.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).build());
+        int id = finishingId == ID ? NEXT_ID : ID;
+        for (JobInfo job : scheduler.getAllPendingJobs()) {
+            int pending = job.getId();
+            if ((pending != ID && pending != NEXT_ID) || pending == finishingId) continue;
+            id = pending;
+            long previous = job.getExtras().getLong("due", -1);
+            if (region.cacheKey().equals(job.getExtras().getString("region"))
+                    && (previous == due || (previous <= now && due == now))) return;
+        }
+        android.os.PersistableBundle extras = new android.os.PersistableBundle();
+        extras.putLong("due", due);
+        extras.putString("region", region.cacheKey());
+        scheduler.schedule(new JobInfo.Builder(id, new ComponentName(context, WidgetForecastJob.class))
+                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true)
+                .setMinimumLatency(due - now).setExtras(extras).build());
     }
 
     static void cancel(Context context) {
-        ((JobScheduler) context.getSystemService(JOB_SCHEDULER_SERVICE)).cancel(ID);
+        JobScheduler scheduler = (JobScheduler) context.getSystemService(JOB_SCHEDULER_SERVICE);
+        scheduler.cancel(ID);
+        scheduler.cancel(NEXT_ID);
     }
 
     @Override public boolean onStartJob(JobParameters params) {
+        if (runningId != 0 || !ClockWidgets.hasWeather(this)) return false;
         SettingsStore settings = new SettingsStore(this);
         Region region = settings.region();
-        if (!ClockWidgets.hasWeather(this) || !due(this, settings, region)) return false;
+        long now = System.currentTimeMillis();
+        if (nextFetch(this, settings, region, now) > now) {
+            schedule(this, params.getJobId());
+            return false;
+        }
+        runningId = params.getJobId();
         long started = System.currentTimeMillis();
         SharedPreferences limits = getSharedPreferences("widget_weather", MODE_PRIVATE);
         limits.edit().putLong("last_request", started).putString("last_region", region.cacheKey()).apply();
@@ -66,10 +100,9 @@ public final class WidgetForecastJob extends JobService {
                 }
                 task = null;
                 ClockWidgets.refreshAll(WidgetForecastJob.this);
+                schedule(WidgetForecastJob.this, params.getJobId());
+                runningId = 0;
                 jobFinished(params, false);
-                if (!settings.region().cacheKey().equals(region.cacheKey()) && ClockWidgets.hasWeather(WidgetForecastJob.this)) {
-                    request(WidgetForecastJob.this);
-                }
             });
         });
         return true;
@@ -89,6 +122,8 @@ public final class WidgetForecastJob extends JobService {
     }
 
     @Override public boolean onStopJob(JobParameters params) {
+        if (runningId != params.getJobId()) return false;
+        runningId = 0;
         generation++;
         if (task != null) task.cancel(true);
         task = null;
@@ -96,6 +131,7 @@ public final class WidgetForecastJob extends JobService {
     }
 
     @Override public void onDestroy() {
+        runningId = 0;
         generation++;
         worker.shutdownNow();
         main.removeCallbacksAndMessages(null);

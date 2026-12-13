@@ -35,8 +35,10 @@ final class WidgetChecks {
         SettingsStore settings = new SettingsStore(context);
         boolean hadFont = prefs.contains("widget_nunito_800"), oldFont = settings.widgetExtraBold();
         boolean hadClock = prefs.contains("widget_clock_nunito_800"), oldClock = settings.widgetClockBlack();
+        boolean hadAppBold = prefs.contains("nunito_black"), oldAppBold = settings.useBoldFont();
         boolean hadSeconds = prefs.contains("seconds"), oldSeconds = settings.showSeconds();
         try {
+            settings.setUseBoldFont(true);
             settings.setWidgetExtraBold(false);
             settings.setWidgetClockBlack(true);
             settings.setShowSeconds(true);
@@ -73,16 +75,49 @@ final class WidgetChecks {
                         ready[0] = !value.equals(firstSecond[0]);
                     }
                 });
-                if (ready[0]) return;
+                if (ready[0]) break;
                 SystemClock.sleep(200);
             } while (SystemClock.elapsedRealtime() < deadline);
-            throw new AssertionError("Launcher did not receive all four widget layouts");
+            if (!ready[0]) {
+                StringBuilder detail = new StringBuilder();
+                test.runOnMainSync(() -> {
+                    for (AppWidgetHostView view : views) {
+                        detail.append(" id=").append(view.getAppWidgetId());
+                        for (int id : new int[]{R.id.widget_bitmap_time, R.id.widget_weather_image, R.id.widget_shape_background}) {
+                            ImageView image = view.findViewById(id);
+                            detail.append(image == null ? " absent" : image.getDrawable() == null ? " empty" : " drawn");
+                        }
+                    }
+                    detail.append(" firstSeconds=").append(firstSecond[0]);
+                });
+                throw new AssertionError("Launcher did not receive ticking clocks and weather: " + detail);
+            }
+
+            // Switch the widget preference while the dashboard remains set to Black.
+            settings.setWidgetClockBlack(false);
+            settings.setWidgetExtraBold(true);
+            test.runOnMainSync(() -> ClockWidgets.refreshAll(context));
+            deadline = SystemClock.elapsedRealtime() + 10000;
+            do {
+                test.runOnMainSync(() -> ready[0] = views[0].findViewById(R.id.widget_time) instanceof TextClock
+                        && views[2].findViewById(R.id.widget_time) instanceof TextClock);
+                if (ready[0]) break;
+                SystemClock.sleep(100);
+            } while (SystemClock.elapsedRealtime() < deadline);
+            if (!ready[0]) throw new AssertionError("Widget font override did not clear on both hosts");
+            test.runOnMainSync(() -> WidgetForecastJob.request(context));
+            android.app.job.JobScheduler jobs = (android.app.job.JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            for (android.app.job.JobInfo job : jobs.getAllPendingJobs()) {
+                if (job.getService().getClassName().equals(WidgetForecastJob.class.getName()) && job.isPersisted()) return;
+            }
+            throw new AssertionError("Missing persistent forecast update");
         } finally {
             host.stopListening();
             host.deleteHost();
             android.content.SharedPreferences.Editor restore = prefs.edit();
             if (hadFont) restore.putBoolean("widget_nunito_800", oldFont); else restore.remove("widget_nunito_800");
             if (hadClock) restore.putBoolean("widget_clock_nunito_800", oldClock); else restore.remove("widget_clock_nunito_800");
+            if (hadAppBold) restore.putBoolean("nunito_black", oldAppBold); else restore.remove("nunito_black");
             if (hadSeconds) restore.putBoolean("seconds", oldSeconds); else restore.remove("seconds");
             restore.commit();
             test.runOnMainSync(() -> ClockWidgets.refreshAll(context));

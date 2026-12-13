@@ -1,4 +1,7 @@
 <resources>
+    <string name="widget_exact_alarm">時計の正確な更新を許可</string>
+    <string name="widget_exact_alarm_hint">太字時計をアプリ終了後も毎分更新するためのシステム設定を開きます。</string>
+    <string name="widget_alarm_unavailable">この端末ではアラームの設定画面を開けません。</string>
     <item name="temperature_font" type="id" />
     <string name="nav_widget">ウィジェット</string>
     <string name="nav_widget_hint">ホーム画面の文字設定</string>

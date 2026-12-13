@@ -179,6 +179,15 @@ public final class SettingsScreen {
                                 settings.setWidgetExtraBold(enabled);
                                 ClockWidgets.refreshAll(activity);
                             });
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        action(widgetFonts, R.drawable.ic_material_schedule, R.string.widget_exact_alarm,
+                                string(R.string.widget_exact_alarm_hint), () -> {
+                                    Intent intent = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                            Uri.parse("package:" + activity.getPackageName()));
+                                    try { activity.startActivity(intent); }
+                                    catch (ActivityNotFoundException missing) { toast(R.string.widget_alarm_unavailable); }
+                                });
+                    }
                     break;
                 case ABOUT: addAbout(list); break;
             }

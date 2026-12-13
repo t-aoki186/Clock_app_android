@@ -48,7 +48,7 @@ public final class SettingsStore {
     boolean useBoldFont() { return values.getBoolean("nunito_black", false); }
     boolean widgetExtraBold() { return values.getBoolean("widget_nunito_800", false); }
     // Keep the historical preference key so existing clock widget selections survive upgrades.
-    boolean widgetClockBlack() { return values.getBoolean("widget_clock_nunito_800", widgetExtraBold()); }
+    boolean widgetClockBlack() { return values.getBoolean("widget_clock_nunito_800", widgetExtraBold() || useBoldFont()); }
     void setWidgetClockBlack(boolean enabled) { put("widget_clock_nunito_800", enabled); }
     void setWidgetExtraBold(boolean enabled) {
         // Keep the previous shared choice when the weather preference first changes.

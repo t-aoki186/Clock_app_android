@@ -114,6 +114,7 @@ public final class MainActivity extends Activity {
         filter.addAction(Intent.ACTION_DATE_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(clockChanges, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(clockChanges, filter);
+        LegacyWidgetClock.schedule(this);
         repository.start();
         applySettings();
     }

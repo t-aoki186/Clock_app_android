@@ -24,6 +24,7 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     private static final String TICK = "jp.atserver186.clockweather.WIDGET_MINUTE";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static Application active;
+    private static long lastMinute = Long.MIN_VALUE;
     private static final BroadcastReceiver DISPLAY = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) MAIN.removeCallbacks(SECOND);
@@ -35,19 +36,22 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
             if (active == null || !interactive(active)) return;
             SettingsStore settings = new SettingsStore(active);
             if (!enabled(settings) || !settings.showSeconds()) return;
-            update(active, settings, true);
+            long now = System.currentTimeMillis();
+            update(active, settings, lastMinute == now / 60_000L);
             MAIN.postDelayed(this, ClockFormats.nextTickDelay(System.currentTimeMillis(), true));
         }
     };
 
     static boolean enabled(SettingsStore settings) {
-        return settings.widgetClockBlack() || settings.useBoldFont();
+        return settings.widgetClockBlack();
     }
 
     @Override public void onReceive(Context context, Intent intent) {
         String action = intent.getAction();
-        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)
+                || AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED.equals(action)) {
             ClockWidgets.refreshAll(context);
+            WidgetForecastJob.request(context);
             return;
         }
         if (TICK.equals(action) || Intent.ACTION_TIME_CHANGED.equals(action) || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
@@ -92,16 +96,20 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
         long now = System.currentTimeMillis();
         // Non-wakeup; restores the display after process eviction without keeping a service alive.
         long nextMinute = now + ClockFormats.nextTickDelay(now, false);
-        if (Build.VERSION.SDK_INT >= 31) {
+        if (Build.VERSION.SDK_INT >= 31 && !alarm.canScheduleExactAlarms()) {
             // TIME_TICK drives visible minutes. This non-wakeup backup can restart an evicted process.
             alarm.set(AlarmManager.RTC, nextMinute, next);
         } else {
-            scheduleExactMinute(alarm, nextMinute, next);
+            try {
+                scheduleExactMinute(alarm, nextMinute, next);
+            } catch (SecurityException revoked) {
+                alarm.set(AlarmManager.RTC, nextMinute, next);
+            }
         }
         if (interactive(app) && settings.showSeconds()) MAIN.postDelayed(SECOND, ClockFormats.nextTickDelay(now, true));
     }
 
-    // Called only below API 31, before exact-alarm permissions existed.
+    // The caller checks exact-alarm access on API 31+.
     @android.annotation.SuppressLint("MissingPermission")
     private static void scheduleExactMinute(AlarmManager alarm, long nextMinute, PendingIntent next) {
         alarm.setExact(AlarmManager.RTC, nextMinute, next);
@@ -114,9 +122,17 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     private static void update(Context context, SettingsStore settings, boolean secondsOnly) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         long now = System.currentTimeMillis();
+        if (!secondsOnly) lastMinute = now / 60_000L;
         for (Class<?> provider : new Class<?>[]{ClockWidgets.Clock.class, ClockWidgets.Combined.class}) {
+            int[] widgets = ids(context, manager, provider);
+            if (widgets.length == 0) continue;
+            if (!secondsOnly) {
+                // Replace the entire cached view at minute boundaries and after a cold start.
+                ClockWidgets.update(context, manager, provider, widgets);
+                continue;
+            }
             boolean combined = provider == ClockWidgets.Combined.class;
-            for (int id : ids(context, manager, provider)) {
+            for (int id : widgets) {
                 Bundle size = manager.getAppWidgetOptions(id);
                 int width = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
                 int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
