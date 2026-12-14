@@ -87,7 +87,7 @@ public final class ClockInstrumentation extends Instrumentation {
                 DashboardView dashboard = (DashboardView) activity.findViewById(R.id.dashboard);
                 require(indicator.getVisibility() == View.GONE, "demo has no active request");
                 dashboard.showRefreshing(true, false);
-                require(indicator.isShown() && indicator instanceof
+                require(indicator.isShown() == settings.motionEnabled() && indicator instanceof
                         com.google.android.material.loadingindicator.LoadingIndicator, "official loading indicator visible");
                 dashboard.showRefreshing(false, false);
                 require(indicator.getVisibility() == View.GONE, "completed request hides loading indicator");

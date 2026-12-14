@@ -17,6 +17,13 @@ final class SettingsChecks {
 
         try {
             SettingsStore first = new SettingsStore(isolated);
+            boolean defaultFeedback = android.os.Build.VERSION.SDK_INT >= 29;
+            expect(first.motionEnabled() == defaultFeedback && first.hapticsEnabled() == defaultFeedback, "feedback defaults");
+            first.setMotionEnabled(!defaultFeedback);
+            expect(new SettingsStore(isolated).motionEnabled() != defaultFeedback && first.hapticsEnabled() == defaultFeedback,
+                    "independent motion override");
+            first.setHapticsEnabled(!defaultFeedback);
+            expect(new SettingsStore(isolated).hapticsEnabled() != defaultFeedback, "persistent haptics override");
             expect(first.useDeviceZone() && first.clockZone().equals(TimeZone.getDefault()), "device timezone default");
             expect(first.use24Hour() && !first.showSeconds() && first.showDate(), "clock defaults");
             expect(first.region().cacheKey().equals(Region.DEFAULT.cacheKey()), "initial forecast location");

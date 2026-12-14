@@ -30,6 +30,9 @@ final class DemoPicker {
         period = (MaterialButtonToggleGroup) LayoutInflater.from(ui.context)
                 .inflate(R.layout.demo_period_group, content, false);
         period.check(day ? R.id.demo_day_button : R.id.demo_night_button);
+        period.addOnButtonCheckedListener((group, id, checked) -> {
+            if (checked) ui.feedback(group);
+        });
         content.addView(period);
 
         LinearLayout grid = ui.column();
@@ -64,10 +67,16 @@ final class DemoPicker {
     }
 
     private void select(WeatherKind kind) {
+        boolean changed = selected != null && selected != kind;
         selected = kind;
         for (WeatherKind option : options.keySet()) {
             Button button = options.get(option);
             boolean active = option == selected;
+            if (active && changed && ui.settings.motionEnabled()) {
+                button.setScaleX(.94f);
+                button.setScaleY(.94f);
+                button.animate().scaleX(1f).scaleY(1f).setDuration(150).start();
+            }
             button.setSelected(active);
             button.setTextColor(active ? ui.onPrimary : ui.onSoft);
             button.setBackgroundTintList(ColorStateList.valueOf(active ? ui.primary : ui.soft));

@@ -22,11 +22,13 @@ final class DashboardView extends ScrollView {
     private final FrameLayout settings;
     private final LinearLayout toolbar;
     private final Layout layout;
+    private final SettingsStore preferences;
     private Boolean light;
     private boolean dark;
 
     DashboardView(Context context, Runnable refreshWeather, Runnable openSettings, Runnable openDemo) {
         super(context);
+        preferences = new SettingsStore(context);
         setId(R.id.dashboard);
         setFillViewport(true);
         setClipToPadding(false);
@@ -40,6 +42,10 @@ final class DashboardView extends ScrollView {
         controls.setContentDescription(context.getString(R.string.dashboard_close_controls));
         setOnLongClickListener(v -> {
             controls.show();
+            if (preferences.motionEnabled()) {
+                controls.setAlpha(0f);
+                controls.animate().alpha(1f).setDuration(160).start();
+            }
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             return true;
         });
@@ -83,6 +89,8 @@ final class DashboardView extends ScrollView {
 
     boolean dismissControls() {
         if (controls.getVisibility() != VISIBLE) return false;
+        controls.animate().cancel();
+        controls.setAlpha(1f);
         controls.hide();
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         return true;
@@ -101,7 +109,11 @@ final class DashboardView extends ScrollView {
         button.addView(caption, textParams);
         button.setContentDescription(getContext().getString(label));
         button.setFocusable(true);
-        button.setOnClickListener(view -> { dismissControls(); action.run(); });
+        button.setOnClickListener(view -> {
+            if (preferences.hapticsEnabled()) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+            dismissControls();
+            action.run();
+        });
         if (android.os.Build.VERSION.SDK_INT >= 26) button.setTooltipText(getContext().getString(label));
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(110), dp(80), 1f);
         params.setMarginStart(dp(8));
@@ -130,12 +142,20 @@ final class DashboardView extends ScrollView {
         refresh.setAlpha(demo ? 0.57f : 1f);
         refresh.setContentDescription(getContext().getString(loading
                 ? R.string.dashboard_weather_loading : R.string.dashboard_refresh));
-        refreshIndicator.setVisibility(loading ? VISIBLE : GONE);
+        refreshIndicator.setVisibility(loading && preferences.motionEnabled() ? VISIBLE : GONE);
     }
 
     void shift(int xDp, int yDp) {
         float x = dp(xDp);
         float y = dp(yDp);
+        if (!preferences.motionEnabled()) {
+            stopMotion();
+            clock.setTranslationX(x);
+            clock.setTranslationY(y);
+            weather.setTranslationX(x);
+            weather.setTranslationY(y);
+            return;
+        }
         clock.animate().translationX(x).translationY(y).setDuration(650).start();
         weather.animate().translationX(x).translationY(y).setDuration(650).start();
     }

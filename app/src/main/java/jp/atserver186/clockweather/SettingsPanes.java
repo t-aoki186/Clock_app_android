@@ -51,7 +51,7 @@ final class SettingsPanes extends LinearLayout {
             item.addView(label, new LayoutParams(0, -2, 1));
             item.setContentDescription(name.getText() + "、" + detail.getText());
             item.setFocusable(true);
-            item.setOnClickListener(v -> navigation.select(category));
+            item.setOnClickListener(v -> { ui.feedback(v); navigation.select(category); });
             LayoutParams lp = new LayoutParams(-1, -2);
             lp.bottomMargin = ui.dp(4);
             menu.addView(item, lp);
@@ -130,7 +130,7 @@ final class SettingsPanes extends LinearLayout {
         ScrollView scroll = ui.scroll(list);
         scroll.setVerticalScrollBarEnabled(false);
         panel.addView(scroll, new LayoutParams(-1, 0, 1));
-        if (animate) {
+        if (animate && ui.settings.motionEnabled()) {
             scroll.setAlpha(0f);
             scroll.setTranslationX(ui.dp(8));
             scroll.animate().alpha(1f).translationX(0).setDuration(180).start();

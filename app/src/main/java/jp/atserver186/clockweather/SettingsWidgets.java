@@ -29,6 +29,10 @@ import android.widget.TextView;
 final class SettingsWidgets {
     private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     final Context context;
+    final SettingsStore settings;
+    void feedback(View view) {
+        if (settings.hapticsEnabled()) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
+    }
     final boolean dark;
     final int panel;
     final int onSoft;
@@ -45,6 +49,7 @@ final class SettingsWidgets {
     final int ripple;
 
     SettingsWidgets(Context context, boolean dark) {
+        settings = new SettingsStore(context);
         this.dark = dark;
         this.context = new ContextThemeWrapper(context, dark ? R.style.SettingsDark : R.style.SettingsLight);
         surface = color(com.google.android.material.R.attr.colorSurface);
@@ -75,6 +80,7 @@ final class SettingsWidgets {
 
     Slider slider(int label, int min, int max, int value) {
         Slider slider = new Slider(context);
+        slider.setHapticFeedbackEnabled(settings.hapticsEnabled());
         slider.setValueFrom(min);
         slider.setValueTo(max);
         slider.setStepSize(1);
@@ -91,7 +97,7 @@ final class SettingsWidgets {
         back.setIconResource(R.drawable.ic_material_arrow_back);
         back.setIconTint(ColorStateList.valueOf(tint));
         back.setContentDescription(context.getString(label));
-        back.setOnClickListener(v -> action.run());
+        back.setOnClickListener(v -> { feedback(v); action.run(); });
         return back;
     }
 
@@ -162,7 +168,7 @@ final class SettingsWidgets {
         button.setMinimumWidth(0);
         button.setMinimumHeight(dp(48));
         inset(button, 16, 6, 16, 6);
-        button.setOnClickListener(view -> action.run());
+        button.setOnClickListener(view -> { feedback(view); action.run(); });
         return button;
     }
 
@@ -189,13 +195,18 @@ final class SettingsWidgets {
         iconParams.setMarginStart(dp(8));
         row.addView(chevron, iconParams);
         row.setBackground(clickable(Color.TRANSPARENT, 16));
-        row.setOnClickListener(view -> action.run());
+        row.setOnClickListener(view -> { feedback(view); action.run(); });
         row.setFocusable(true);
         return row;
     }
 
     MaterialSwitch switchView(CharSequence label, boolean checked) {
-        MaterialSwitch toggle = new MaterialSwitch(context);
+        MaterialSwitch toggle = new MaterialSwitch(context) {
+            @Override public void setChecked(boolean value) {
+                super.setChecked(value);
+                if (!settings.motionEnabled()) jumpDrawablesToCurrentState();
+            }
+        };
         toggle.setChecked(checked);
         toggle.setContentDescription(label);
         return toggle;
@@ -211,6 +222,7 @@ final class SettingsWidgets {
         if (window == null) return;
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        if (!settings.motionEnabled()) window.setWindowAnimations(0);
         dialog.show();
         resize(dialog);
     }

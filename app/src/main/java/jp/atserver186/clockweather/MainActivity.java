@@ -248,6 +248,11 @@ public final class MainActivity extends Activity {
 
     private void enter(View view) {
         view.animate().cancel();
+        if (!settings.motionEnabled()) {
+            view.setAlpha(1f);
+            view.setTranslationY(0);
+            return;
+        }
         view.setAlpha(0f);
         view.setTranslationY(DashboardStyle.dp(this, 8));
         view.animate().alpha(1f).translationY(0).setDuration(245)
@@ -255,6 +260,7 @@ public final class MainActivity extends Activity {
     }
 
     private void applySettings() {
+        dashboard.setHapticFeedbackEnabled(settings.hapticsEnabled());
         Region selected = settings.region();
         region = selected;
         repository.setRegion(selected);
@@ -268,7 +274,7 @@ public final class MainActivity extends Activity {
         tick();
         updateWeatherPanel();
         boolean dashboardActive = started && settingsScreen == null;
-        background.setRunning(dashboardActive);
+        background.setRunning(dashboardActive && settings.motionEnabled());
         main.removeCallbacks(shiftTick);
         if (dashboardActive && settings.burnIn()) main.postDelayed(shiftTick, SHIFT_INTERVAL_MS);
         else if (shiftIndex != 0 && !settings.burnIn()) {
@@ -305,7 +311,7 @@ public final class MainActivity extends Activity {
                 daylight = forecast.isDay(now);
             }
             background.render(forecast == null ? WeatherKind.UNKNOWN : forecast.kind, daylight,
-                    demo || settings.backgroundEnabled(), demo || settings.autoBackground(), settings.animationsEnabled(),
+                    demo || settings.backgroundEnabled(), demo || settings.autoBackground(), settings.motionEnabled() && settings.animationsEnabled(),
                     settings.brightness(), dark);
             dashboard.weather.setDaylight(daylight);
         }

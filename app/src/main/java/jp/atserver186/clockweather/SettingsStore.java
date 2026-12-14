@@ -108,6 +108,11 @@ public final class SettingsStore {
     public void setBackgroundEnabled(boolean enabled) { put("background", enabled); }
     public boolean autoBackground() { return values.getBoolean("auto_background", true); }
     public void setAutoBackground(boolean enabled) { put("auto_background", enabled); }
+    boolean motionEnabled() { return values.getBoolean("ui_motion", android.os.Build.VERSION.SDK_INT >= 29); }
+    void setMotionEnabled(boolean enabled) { put("ui_motion", enabled); }
+    boolean hapticsEnabled() { return values.getBoolean("ui_haptics", android.os.Build.VERSION.SDK_INT >= 29); }
+    void setHapticsEnabled(boolean enabled) { put("ui_haptics", enabled); }
+
     public boolean animationsEnabled() { return values.getBoolean("animations", true); }
     public void setAnimationsEnabled(boolean enabled) { put("animations", enabled); }
 

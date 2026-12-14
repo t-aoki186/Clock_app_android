@@ -39,7 +39,24 @@ final class AppearanceChecks {
         } finally { widgetFont.setChecked(original); }
         View rail = ancestorWithClick(label(decor, activity.getString(R.string.nav_appearance)));
         require(rail.performClick(), "appearance navigation");
-        require(find(decor, MaterialSwitch.class) != null, "Material switch");
+        SettingsStore feedback = new SettingsStore(activity);
+        SharedPreferences stored = activity.getSharedPreferences("settings", Context.MODE_PRIVATE);
+        boolean hadMotion = stored.contains("ui_motion"), hadHaptics = stored.contains("ui_haptics");
+        boolean motion = feedback.motionEnabled(), haptics = feedback.hapticsEnabled();
+        try {
+            ancestorWithClick(label(decor, activity.getString(R.string.motion_setting))).performClick();
+            require(feedback.motionEnabled() != motion && feedback.hapticsEnabled() == haptics, "motion switch");
+            ancestorWithClick(label(decor, activity.getString(R.string.haptics_setting))).performClick();
+            require(feedback.hapticsEnabled() != haptics
+                    && activity.findViewById(R.id.dashboard).isHapticFeedbackEnabled() != haptics, "dashboard haptics");
+        } finally {
+            ancestorWithClick(label(decor, activity.getString(R.string.motion_setting))).performClick();
+            ancestorWithClick(label(decor, activity.getString(R.string.haptics_setting))).performClick();
+            SharedPreferences.Editor restore = stored.edit();
+            if (!hadMotion) restore.remove("ui_motion");
+            if (!hadHaptics) restore.remove("ui_haptics");
+            restore.apply();
+        }
         require(ancestorWithClick(label(decor, activity.getString(R.string.font_settings))).performClick(), "font editor navigation");
         require(rail == ancestorWithClick(label(decor, activity.getString(R.string.nav_appearance))), "navigation must remain mounted");
         Slider live = find(decor, Slider.class);

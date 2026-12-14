@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="motion_setting">アニメーション</string>
+    <string name="motion_hint">画面切り替え、天気の演出、操作時の動きを表示します。</string>
+    <string name="haptics_setting">ハプティクス</string>
+    <string name="haptics_hint">長押しやボタン操作を振動で知らせます。</string>
     <string name="dashboard_close_controls">操作パネルを閉じる</string>
     <string name="app_name">空時計</string>
     <string name="dashboard_settings">設定</string>

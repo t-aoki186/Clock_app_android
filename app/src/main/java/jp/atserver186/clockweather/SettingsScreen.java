@@ -312,6 +312,10 @@ public final class SettingsScreen {
 
     private void addAppearance(LinearLayout list) {
         LinearLayout card = section(list, 0);
+        toggle(card, R.drawable.ic_material_animation, R.string.motion_setting, R.string.motion_hint,
+                settings.motionEnabled(), settings::setMotionEnabled, true);
+        toggle(card, R.drawable.ic_material_settings, R.string.haptics_setting, R.string.haptics_hint,
+                settings.hapticsEnabled(), settings::setHapticsEnabled, true);
         String[] modes = {SettingsStore.SYSTEM, SettingsStore.LIGHT, SettingsStore.DARK};
         String[] labels = strings(R.string.settings_theme_system, R.string.settings_theme_light, R.string.settings_theme_dark);
         int current = SettingsStore.DARK.equals(settings.themeMode()) ? 2
@@ -343,7 +347,12 @@ public final class SettingsScreen {
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.getChildAt(1).setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         MaterialSwitch control = ui.switchView(details == null ? label : label + "。" + details, checked);
-        control.setOnCheckedChangeListener((view, value) -> toggle.set(value));
+        control.setHapticFeedbackEnabled(false);
+        control.setOnCheckedChangeListener((view, value) -> {
+            toggle.set(value);
+            ui.feedback(root);
+            if (!settings.motionEnabled()) control.jumpDrawablesToCurrentState();
+        });
         row.addView(control, new LinearLayout.LayoutParams(-2, ui.dp(48)));
         row.setOnClickListener(view -> control.toggle());
         row.setBackground(ui.clickable(Color.TRANSPARENT, 16));
@@ -506,7 +515,7 @@ public final class SettingsScreen {
         ui.inset(view, 4, 12, 4, 8);
         view.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         results.addView(view);
-        if (resource == R.string.settings_search_loading) {
+        if (resource == R.string.settings_search_loading && settings.motionEnabled()) {
             LinearProgressIndicator progress = new LinearProgressIndicator(ui.context);
             progress.setIndeterminate(true);
             results.addView(progress);
@@ -531,7 +540,7 @@ public final class SettingsScreen {
         content.addView(status);
         LinearProgressIndicator progress = new LinearProgressIndicator(ui.context);
         progress.setIndeterminate(true);
-        content.addView(progress);
+        if (settings.motionEnabled()) content.addView(progress);
         appendDialogButton(content, R.string.settings_cancel, false, this::dismissDialog);
         Dialog owner = showDialog(string(R.string.settings_location), content);
         locationDialog = owner;
