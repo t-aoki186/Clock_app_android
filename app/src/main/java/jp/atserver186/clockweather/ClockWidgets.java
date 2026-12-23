@@ -114,7 +114,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
             if (type != Clock.class) drawWeather(context, views, settings, region, data, day);
             else views.setViewVisibility(R.id.widget_weather_image, View.GONE);
         }
-        Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent open = new Intent(context, WidgetLaunchActivity.class);
         int flags = android.os.Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
         views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, open, flags));
         return views;

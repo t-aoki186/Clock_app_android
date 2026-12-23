@@ -1,4 +1,8 @@
 <resources>
+    <string name="widget_app">タップで開くアプリ</string>
+    <string name="widget_app_default">空時計（標準）</string>
+    <string name="widget_app_loading">アプリを読み込んでいます…</string>
+    <string name="widget_app_missing">選択したアプリを開けないため、空時計を開きました。</string>
     <string name="widget_exact_alarm">時計の正確な更新を許可</string>
     <string name="widget_exact_alarm_hint">太字時計をアプリ終了後も毎分更新するためのシステム設定を開きます。</string>
     <string name="widget_alarm_unavailable">この端末ではアラームの設定画面を開けません。</string>

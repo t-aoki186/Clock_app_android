@@ -167,6 +167,8 @@ public final class SettingsScreen {
                 case DISPLAY: addDisplay(list); break;
                 case WIDGET:
                     LinearLayout widgetFonts = section(list, 0);
+                    action(widgetFonts, R.drawable.ic_material_open_app, R.string.widget_app,
+                            WidgetLaunchActivity.label(activity, settings.widgetApp()), this::chooseWidgetApp);
                     toggle(widgetFonts, R.drawable.ic_material_text_fields,
                             R.string.widget_clock_nunito, R.string.widget_clock_nunito_hint,
                             settings.widgetClockBlack(), enabled -> {
@@ -410,6 +412,40 @@ public final class SettingsScreen {
         }
         appendDialogButton(content, R.string.settings_cancel, false, this::dismissDialog);
         showDialog(string(title), content);
+    }
+
+    private void chooseWidgetApp() {
+        LinearLayout content = ui.column();
+        TextView loading = ui.text(string(R.string.widget_app_loading), 15, ui.muted, false);
+        content.addView(loading);
+        Dialog owner = showDialog(string(R.string.widget_app), content);
+        android.content.Context app = activity.getApplicationContext();
+        java.util.concurrent.FutureTask<Void> query = new java.util.concurrent.FutureTask<>(() -> {
+            java.util.List<WidgetLaunchActivity.Entry> entries = WidgetLaunchActivity.apps(app);
+            activity.runOnUiThread(() -> {
+                if (!isActive(owner)) return;
+                dismissDialog();
+                String[] labels = new String[entries.size()];
+                int selected = 0;
+                for (int i = 0; i < entries.size(); i++) {
+                    WidgetLaunchActivity.Entry entry = entries.get(i);
+                    labels[i] = entry.label;
+                    if (entry.packageName.equals(settings.widgetApp())) selected = i;
+                }
+                dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(ui.context)
+                        .setTitle(R.string.widget_app)
+                        .setSingleChoiceItems(labels, selected, (picker, index) -> {
+                            settings.setWidgetApp(entries.get(index).packageName);
+                            dismissDialog();
+                            ClockWidgets.refreshAll(activity);
+                            rebuild();
+                        })
+                        .setNegativeButton(R.string.settings_cancel, null).create();
+                ui.show(dialog);
+            });
+        }, null);
+        owner.setOnDismissListener(ignored -> query.cancel(true));
+        new Thread(query, "widget-apps").start();
     }
 
     private void showZonePicker() {

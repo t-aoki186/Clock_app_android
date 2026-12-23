@@ -46,6 +46,9 @@ public final class SettingsStore {
     public void setShowSeconds(boolean enabled) { put("seconds", enabled); }
     public boolean showDate() { return values.getBoolean("date", true); }
     boolean useBoldFont() { return values.getBoolean("nunito_black", false); }
+    String widgetApp() { return values.getString("widget_app", ""); }
+    void setWidgetApp(String packageName) { values.edit().putString("widget_app", packageName).apply(); }
+
     boolean widgetExtraBold() { return values.getBoolean("widget_nunito_800", false); }
     // Keep the historical preference key so existing clock widget selections survive upgrades.
     boolean widgetClockBlack() { return values.getBoolean("widget_clock_nunito_800", widgetExtraBold() || useBoldFont()); }
