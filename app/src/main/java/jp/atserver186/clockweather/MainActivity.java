@@ -267,7 +267,7 @@ public final class MainActivity extends Activity {
         repository.setIntervalMinutes(settings.refreshMinutes());
         dark = settings.darkMode(this);
         if (settingsScreen != null) settingsLayer.setBackgroundColor(settingsScreen.surfaceColor());
-        dashboard.showColors(!dark && !demo && !settings.backgroundEnabled(), dark);
+        dashboard.showColors(!dark && !demo && !settings.backgroundEnabled());
         applyWindow();
         configureClock();
         lastDayMinute = Long.MIN_VALUE;
@@ -321,7 +321,7 @@ public final class MainActivity extends Activity {
     }
 
     private void onWeather(WeatherSnapshot snapshot, boolean isLoading, boolean hasFailed) {
-        dashboard.showColors(!dark && !demo && !settings.backgroundEnabled(), dark);
+        dashboard.showColors(!dark && !demo && !settings.backgroundEnabled());
         forecast = snapshot;
         loading = isLoading;
         failed = hasFailed;

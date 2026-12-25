@@ -24,7 +24,6 @@ final class DashboardView extends ScrollView {
     private final Layout layout;
     private final SettingsStore preferences;
     private Boolean light;
-    private boolean dark;
 
     DashboardView(Context context, Runnable refreshWeather, Runnable openSettings, Runnable openDemo) {
         super(context);
@@ -121,19 +120,17 @@ final class DashboardView extends ScrollView {
         return button;
     }
 
-    void showColors(boolean lightSurface, boolean darkMode) {
-        if (light != null && light == lightSurface && dark == darkMode) return;
+    void showColors(boolean lightSurface) {
+        if (light != null && light == lightSurface) return;
         light = lightSurface;
-        dark = darkMode;
         int foreground = lightSurface ? 0xff182445 : 0xfff5f4fe;
         int secondary = lightSurface ? 0xff3d4971 : 0xffdce4f9;
-        int accent = lightSurface ? 0xff424d91 : darkMode ? 0xffded3ff : 0xffffe1ac;
         int fill = 0xd4313c50;
         refreshIcon.setColorFilter(0xffffffff);
         refresh.setBackground(DashboardStyle.button(getContext(), fill, foreground, 24));
         settingsIcon.setColorFilter(lightSurface ? 0xff242d58 : 0xff24284b);
         settings.setBackground(DashboardStyle.button(getContext(), lightSurface ? 0xffc8d2fc : 0xffdce4ff, foreground, 17));
-        clock.setColors(foreground, secondary, accent);
+        clock.setColors(foreground, secondary, lightSurface ? foreground : 0xffffffff);
         weather.setColors(foreground, secondary);
     }
 

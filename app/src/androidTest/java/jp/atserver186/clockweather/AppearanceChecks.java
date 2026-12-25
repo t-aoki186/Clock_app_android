@@ -108,16 +108,28 @@ final class AppearanceChecks {
             settings.setFontValue(false, ClockFont.WEIGHT, 1000);
             settings.setFontValue(false, ClockFont.SLANT, -10);
             settings.setFontValue(true, ClockFont.WIDTH, 151);
-            for (int widthDp : new int[]{160, 270, 500}) {
-                ClockPanel panel = new ClockPanel(activity);
-                panel.configure(TimeZone.getTimeZone("Asia/Tokyo"), false, true, true);
+            ClockPanel panel = new ClockPanel(activity);
+            for (boolean bold : new boolean[]{false, true}) {
+                settings.setUseBoldFont(bold);
                 panel.applyFonts(settings);
-                panel.tick(1767533645000L);
-                int w = ui.dp(widthDp);
-                panel.fit(w, true);
-                panel.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), 0);
-                panel.layout(0, 0, w, panel.getMeasuredHeight());
-                verifyLines(panel, 0, w);
+                for (boolean hours24 : new boolean[]{false, true}) {
+                    panel.configure(TimeZone.getTimeZone("Asia/Tokyo"), hours24, true, true);
+                    panel.tick(1767522845000L); // 19:34:05 in Tokyo, or 7:34:05 in 12-hour mode.
+                    for (int widthDp : new int[]{160, 270, 500}) {
+                        int w = ui.dp(widthDp);
+                        panel.fit(w, true);
+                        panel.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), 0);
+                        panel.layout(0, 0, w, panel.getMeasuredHeight());
+                        verifyLines(panel, 0, w);
+                        FittedClockText time = find(panel, FittedClockText.class);
+                        TextView seconds = (TextView) label(panel, "05");
+                        require(seconds != null && Math.abs(seconds.getTextSize() / time.getTextSize() - .34f) < .02f,
+                                "seconds scale with the time");
+                        require(baselineInPanel(time) == baselineInPanel(seconds), "seconds align with minutes");
+                        if (!hours24) require(time.getWidth() < time.idealWidth(time.getTextSize()),
+                                "single-digit hour leaves no empty digit before seconds");
+                    }
+                }
             }
         } finally { prefs.edit().clear().commit(); }
     }
@@ -199,6 +211,14 @@ final class AppearanceChecks {
             view.draw(new Canvas(image));
             image.compress(Bitmap.CompressFormat.PNG, 100, file);
         } finally { image.recycle(); }
+    }
+
+    private static int baselineInPanel(TextView text) {
+        int baseline = text.getBaseline();
+        for (View v = text; !(v instanceof ClockPanel); v = (View) v.getParent()) {
+            baseline += v.getTop();
+        }
+        return baseline;
     }
 
     private static void verifyLines(View view, int left, int right) {
