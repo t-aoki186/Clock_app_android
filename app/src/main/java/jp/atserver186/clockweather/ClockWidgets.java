@@ -140,12 +140,20 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         float size = clockSize(settings, timeWidth, height);
         String zone = settings.useDeviceZone() ? null : settings.zoneId();
         configureClock(face, R.id.widget_time, settings.use24Hour() ? "HH:mm" : "h:mm", zone, size);
-        configureClock(face, R.id.widget_seconds, "ss", zone, Math.min(25, size * .29f));
-        configureClock(face, R.id.widget_period, "a", zone, Math.min(14, size * .23f));
+        boolean seconds = settings.showSeconds();
+        if (seconds) {
+            configureClock(face, R.id.widget_seconds, "ss", zone, size * DashboardStyle.SECONDS_RATIO);
+            face.setTextColor(R.id.widget_seconds, DashboardStyle.SECONDS_COLOR);
+        }
+        if (!settings.use24Hour()) {
+            configureClock(face, seconds ? R.id.widget_period : R.id.widget_period_only, "a", zone,
+                    Math.min(14, size * .23f));
+        }
         configureClock(face, R.id.widget_date, context.getString(R.string.clock_date_pattern), zone,
                 Math.min(24, Math.min(dateWidth / 15, height * .19f)));
-        face.setViewVisibility(R.id.widget_seconds, settings.showSeconds() ? View.VISIBLE : View.GONE);
+        face.setViewVisibility(R.id.widget_seconds_column, seconds ? View.VISIBLE : View.GONE);
         face.setViewVisibility(R.id.widget_period, settings.use24Hour() ? View.GONE : View.VISIBLE);
+        face.setViewVisibility(R.id.widget_period_only, !seconds && !settings.use24Hour() ? View.VISIBLE : View.GONE);
         face.setViewVisibility(R.id.widget_date, settings.showDate() ? View.VISIBLE : View.GONE);
         return face;
     }

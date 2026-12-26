@@ -130,7 +130,7 @@ final class DashboardView extends ScrollView {
         refresh.setBackground(DashboardStyle.button(getContext(), fill, foreground, 24));
         settingsIcon.setColorFilter(lightSurface ? 0xff242d58 : 0xff24284b);
         settings.setBackground(DashboardStyle.button(getContext(), lightSurface ? 0xffc8d2fc : 0xffdce4ff, foreground, 17));
-        clock.setColors(foreground, secondary, lightSurface ? foreground : 0xffffffff);
+        clock.setColors(foreground, secondary, lightSurface ? foreground : DashboardStyle.SECONDS_COLOR);
         weather.setColors(foreground, secondary);
     }
 

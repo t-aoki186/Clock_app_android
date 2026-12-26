@@ -28,11 +28,14 @@ final class WidgetGlyphSamples {
                 if (provider == ClockWidgets.Combined.class) width *= .55f;
                 int height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT);
                 float scale = Math.min(2f, context.getResources().getDisplayMetrics().density);
+                float size = ClockWidgets.clockSize(settings, width, height);
+                if (settings.showSeconds()) scale = Math.min(scale, 600f / (size * 3));
+                float timeWidth = width * (settings.showSeconds() ? .82f : settings.use24Hour() ? .98f : .75f);
                 for (int font : new int[]{R.font.nunito_black, R.font.nunito_extrabold}) {
                     TextView label = new TextView(context);
                     label.setTypeface(ResourcesCompat.getFont(context, font));
-                    label.setTextSize(TypedValue.COMPLEX_UNIT_PX, ClockWidgets.clockSize(settings, width, height) * scale);
-                    float limit = Math.min(600, width * scale * (settings.showSeconds() || !settings.use24Hour() ? .75f : .98f)) - 4;
+                    label.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * scale);
+                    float limit = Math.min(600, timeWidth * scale) - 4;
                     float advance = label.getPaint().measureText(sample);
                     if (advance > limit) label.setTextSize(TypedValue.COMPLEX_UNIT_PX, label.getTextSize() * limit / advance);
                     label.setSingleLine();

@@ -148,20 +148,34 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
     static void draw(RemoteViews views, Context context, SettingsStore settings, float width, int height,
                      long now, boolean secondsOnly) {
         float size = ClockWidgets.clockSize(settings, width, height);
+        WidgetText.Glyphs seconds = null;
         if (settings.showSeconds()) {
-            String seconds = String.format(Locale.ROOT, "%02d", (now / 1000L) % 60);
-            WidgetText.set(views, R.id.widget_bitmap_seconds, context, seconds, Math.min(25, size * .29f),
-                    width * .22f, 0xffffe1ac, settings, WidgetText.Role.CLOCK);
+            String value = String.format(Locale.ROOT, "%02d", (now / 1000L) % 60);
+            seconds = WidgetText.set(views, R.id.widget_bitmap_seconds, context, value,
+                    size * DashboardStyle.SECONDS_RATIO, width * .18f, DashboardStyle.SECONDS_COLOR,
+                    settings, WidgetText.Role.CLOCK);
         }
         if (secondsOnly) return;
         ClockFormats formats = new ClockFormats(Locale.forLanguageTag(context.getString(R.string.clock_locale_tag)),
                 context.getString(R.string.clock_date_pattern), settings.clockZone(), settings.use24Hour());
-        WidgetText.set(views, R.id.widget_bitmap_time, context, formats.time(now), size, width
-                * (settings.showSeconds() || !settings.use24Hour() ? .75f : .98f), 0xfff5f4fe, settings, WidgetText.Role.CLOCK);
+        float timeWidth = width * (seconds != null ? .82f : settings.use24Hour() ? .98f : .75f);
+        WidgetText.Glyphs time = WidgetText.set(views, R.id.widget_bitmap_time, context, formats.time(now),
+                size, timeWidth, 0xfff5f4fe, settings, WidgetText.Role.CLOCK);
         if (settings.showDate()) WidgetText.set(views, R.id.widget_bitmap_date, context, formats.date(now),
                 Math.min(24, Math.min(width / 15, height * .19f)), width, 0xffdce4f9, settings, WidgetText.Role.CLOCK);
-        if (!settings.use24Hour()) WidgetText.set(views, R.id.widget_bitmap_period, context, formats.period(now),
-                Math.min(14, size * .23f), width * .22f, 0xffdce4f9, settings, WidgetText.Role.CLOCK);
+        WidgetText.Glyphs period = settings.use24Hour() ? null : WidgetText.set(views, R.id.widget_bitmap_period,
+                context, formats.period(now), Math.min(14, size * .23f), width * .22f, 0xffdce4f9,
+                settings, WidgetText.Role.CLOCK);
+        // ImageView has no text baseline. Compensate for the transparent area below the digits.
+        int dpi = context.getResources().getDisplayMetrics().densityDpi;
+        int gap = 0, bottom = 0;
+        if (seconds != null) {
+            gap = context.getResources().getDimensionPixelSize(R.dimen.clock_seconds_gap);
+            bottom = time.belowBaseline(dpi) - seconds.belowBaseline(dpi);
+        } else if (period != null) {
+            bottom = (time.bitmap.getScaledHeight(dpi) - period.bitmap.getScaledHeight(dpi)) / 2;
+        }
+        views.setViewPadding(R.id.widget_bitmap_suffix, gap, 0, 0, Math.max(0, bottom));
         views.setViewVisibility(R.id.widget_bitmap_seconds, settings.showSeconds() ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_bitmap_date, settings.showDate() ? View.VISIBLE : View.GONE);
         views.setViewVisibility(R.id.widget_bitmap_period, settings.use24Hour() ? View.GONE : View.VISIBLE);

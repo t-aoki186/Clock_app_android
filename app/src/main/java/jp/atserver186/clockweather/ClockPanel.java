@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 final class ClockPanel extends LinearLayout {
-    private static final float SECONDS_RATIO = 0.34f;
     private final LinearLayout digits;
     private final LinearLayout suffix;
     private final FittedClockText time;
@@ -71,7 +70,8 @@ final class ClockPanel extends LinearLayout {
         lastMinute = Long.MIN_VALUE;
         // Horizontal LinearLayout aligns top-gravity children on their text baselines.
         digits.setGravity(withSeconds ? Gravity.TOP | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
-        ((LayoutParams) suffix.getLayoutParams()).leftMargin = DashboardStyle.dp(getContext(), withSeconds ? 2 : 10);
+        ((LayoutParams) suffix.getLayoutParams()).leftMargin = withSeconds
+                ? getResources().getDimensionPixelSize(R.dimen.clock_seconds_gap) : DashboardStyle.dp(getContext(), 10);
         seconds.setVisibility(withSeconds ? VISIBLE : GONE);
         period.setVisibility(hours24 ? GONE : VISIBLE);
         suffix.setVisibility(hours24 && !withSeconds ? GONE : VISIBLE);
@@ -115,14 +115,14 @@ final class ClockPanel extends LinearLayout {
             // Fit both fields together so wide fonts and narrow displays keep the same ratio.
             float available = widthPx - ((LayoutParams) suffix.getLayoutParams()).leftMargin - 2;
             float timeWidth = time.idealWidth(size);
-            float secondsWidth = seconds.idealWidth(size * SECONDS_RATIO);
+            float secondsWidth = seconds.idealWidth(size * DashboardStyle.SECONDS_RATIO);
             float fit = available / (timeWidth + secondsWidth);
             if (!use24Hour) {
                 float periodWidth = period.getPaint().measureText(period.getText().toString());
                 fit = Math.min(fit, (available - periodWidth) / timeWidth);
             }
             size = Math.max(1, size * Math.min(1, fit));
-            seconds.maximum(size * SECONDS_RATIO);
+            seconds.maximum(size * DashboardStyle.SECONDS_RATIO);
         }
         time.maximum(size);
         date.maximum(Math.min(24 * density * scale, widthPx * 0.075f));

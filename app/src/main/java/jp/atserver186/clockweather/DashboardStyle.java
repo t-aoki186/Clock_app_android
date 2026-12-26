@@ -9,6 +9,8 @@ import android.graphics.drawable.RippleDrawable;
 import android.widget.TextView;
 
 final class DashboardStyle {
+    static final float SECONDS_RATIO = 0.34f;
+    static final int SECONDS_COLOR = Color.WHITE;
     static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     static final Typeface REGULAR = Typeface.create("sans-serif", Typeface.NORMAL);
 

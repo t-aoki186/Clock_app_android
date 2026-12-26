@@ -1,14 +1,22 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_clock_face" android:layout_width="match_parent" android:layout_height="match_parent"
     android:gravity="center" android:orientation="vertical" android:layoutDirection="ltr">
-    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center">
-        <TextClock android:id="@+id/widget_time" style="@style/WidgetClockText" />
-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="vertical" android:gravity="center">
+    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="top|center_horizontal" android:baselineAligned="true">
+        <TextClock android:id="@+id/widget_time" style="@style/WidgetClockText"
+            android:fontFeatureSettings="tnum" />
+        <!-- The baseline child must be measured whenever this column is visible. -->
+        <LinearLayout android:id="@+id/widget_seconds_column"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/clock_seconds_gap" android:visibility="gone"
+            android:orientation="vertical" android:gravity="top|center_horizontal"
+            android:baselineAlignedChildIndex="1">
+            <TextClock android:id="@+id/widget_period" style="@style/WidgetClockText" android:textColor="#DCE4F9" />
             <TextClock android:id="@+id/widget_seconds" style="@style/WidgetClockText"
-                android:layout_marginStart="3dp" android:textColor="#FFE1AC" />
-            <TextClock android:id="@+id/widget_period" style="@style/WidgetClockText" />
+                android:fontFeatureSettings="tnum" />
         </LinearLayout>
+        <TextClock android:id="@+id/widget_period_only" style="@style/WidgetClockText"
+            android:layout_gravity="center_vertical" android:visibility="gone" />
     </LinearLayout>
     <TextClock android:id="@+id/widget_date" style="@style/WidgetClockText" android:textColor="#DCE4F9" />
 </LinearLayout>
