@@ -1,6 +1,7 @@
 package jp.atserver186.clockweather;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -42,6 +43,10 @@ public final class MainActivity extends Activity {
     };
 
     private SettingsStore settings;
+    private ReleaseChecker releases;
+    private String pendingRelease;
+    private String shownRelease;
+    private Dialog releaseDialog;
     private WeatherRepository repository;
     private BackgroundImages images;
     private BackgroundView background;
@@ -67,6 +72,8 @@ public final class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         settings = new SettingsStore(this);
+        releases = new ReleaseChecker(this);
+        if (state != null) shownRelease = state.getString("shown_release");
         repository = new WeatherRepository(this);
         images = new BackgroundImages(this);
         region = settings.region();
@@ -117,11 +124,17 @@ public final class MainActivity extends Activity {
         LegacyWidgetClock.schedule(this);
         repository.start();
         applySettings();
+        if (!demo) releases.start(version -> {
+            if (version.equals(shownRelease)) return;
+            pendingRelease = version;
+            showPendingRelease();
+        });
     }
 
     @Override protected void onStop() {
         dashboard.dismissControls();
         started = false;
+        releases.stop();
         unregisterReceiver(clockChanges);
         main.removeCallbacks(clockTick);
         main.removeCallbacks(shiftTick);
@@ -136,6 +149,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (releaseDialog != null) releaseDialog.dismiss();
         if (demoPicker != null) demoPicker.dialog.dismiss();
         if (settingsScreen != null) settingsScreen.dispose();
         repository.dispose();
@@ -159,6 +173,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        if (releaseDialog == null) state.putString("shown_release", shownRelease);
         state.putBoolean("settings_open", settingsScreen != null);
         if (demoPicker != null) {
             state.putBoolean("demo_picker", true);
@@ -186,7 +201,24 @@ public final class MainActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        if (focused && root != null) applyWindow();
+        if (focused && root != null) {
+            applyWindow();
+            showPendingRelease();
+        }
+    }
+
+    private void showPendingRelease() {
+        if (pendingRelease == null || !started || isFinishing() || isDestroyed() || !hasWindowFocus()
+                || settingsScreen != null || demoPicker != null || demo || releaseDialog != null
+                || dashboard.controls.isShown()) return;
+        String version = pendingRelease;
+        pendingRelease = null;
+        shownRelease = version;
+        SettingsWidgets ui = new SettingsWidgets(this, dark);
+        releaseDialog = ReleaseDialog.create(ui, ReleaseChecker.installedName(this), version,
+                () -> releases.ignore(version));
+        releaseDialog.setOnDismissListener(dialog -> releaseDialog = null);
+        ui.show(releaseDialog);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -294,6 +326,7 @@ public final class MainActivity extends Activity {
     }
 
     private void tick() {
+        if (pendingRelease != null) showPendingRelease();
         main.removeCallbacks(clockTick);
         long now = mockTime != null ? mockTime : System.currentTimeMillis();
         dashboard.clock.tick(now);

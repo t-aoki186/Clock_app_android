@@ -4,6 +4,14 @@ Android 5.0（API 21）以上のスマートフォン・タブレット向けの
 
 データの取り扱いとライセンスは、設定の「アプリ情報」からも確認できます。[プライバシーポリシー](docs/PRIVACY_POLICY.md)・[MITライセンスと第三者の権利表示](LICENSE)
 
+## アプリの更新通知
+
+アプリを起動したときや前面に戻したときに、[GitHub Releases API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) から最新の正式版を確認します。公開タグ（例 `v1.4.0`）と端末の `versionName` を数値で比較し、公開版が新しい場合だけ時計画面に案内を表示します。下書きとプレリリースは対象外です。
+
+「最新のGitHub Releasesのページを開く」で[配布ページ](https://github.com/t-aoki186/Clock_app_android/releases/latest)を開きます。APKの自動ダウンロードや自動インストールは行いません。「閉じる」で案内を閉じます。「以降表示しない」を選ぶと、そのバージョンの通知だけを停止します。
+
+確認結果は6時間再利用します。通信に失敗した場合は通知せず、15分以上経過した後の起動時や復帰時に再確認します。時計や天気の動作は継続します。
+
 ## 技術スタック
 
 - ネイティブ Android、Java 11、Android Views と Canvas。設定画面のUIには Material Components for Android 1.13.0 とその AndroidX 依存関係を使用します。
@@ -21,6 +29,7 @@ app/
     AndroidManifest.xml
     java/jp/atserver186/clockweather/
       MainActivity.java、Dashboard*.java       画面構成・ライフサイクル
+      GitHubReleases.java、Release*.java      正式版の取得・バージョン比較・更新通知
       ClockPanel.java、ClockFormats.java、ClockFont.java、FittedClockText.java  時計表示・書式・フォント
       FontEditor.java、SettingsPanes.java、SettingsCategory.java  フォント編集・設定ナビゲーション
       WeatherPanel.java、WeatherSnapshot.java  天気表示・昼夜判定
@@ -121,7 +130,9 @@ adb shell am instrument -w jp.atserver186.clockweather.test/jp.atserver186.clock
 
 接続互換性を確認する場合は、同じ計装テストを `adb shell am instrument -w -e live_weather true jp.atserver186.clockweather.test/jp.atserver186.clockweather.ClockInstrumentation` で実行します。このオプションでは Open-Meteo の予報と地域検索の実際の HTTPS 応答も確認します。
 
-表示の確認用に `-e capture_ui true` を付けると、デバッグアプリのキャッシュに `ui-settings.png`、`ui-appearance.png`、`ui-font.png`、`ui-clock.png` を保存します。選択中のテーマと端末のウィンドウサイズで描画されます。
+更新通知のテストでは、模擬応答でバージョン比較、通信失敗、通知の非表示、リンク先を確認します。`-e live_releases true` を付けると GitHub の公開 API でも最新の正式版を取得します。
+
+表示の確認用に `-e capture_ui true` を付けると、デバッグアプリのキャッシュに `ui-settings.png`、`ui-appearance.png`、`ui-font.png`、`ui-clock.png`、更新通知の `ui-release-light.png` と `ui-release-dark.png` を保存します。
 
 ```powershell
 New-Item -ItemType Directory -Force build/host-tests

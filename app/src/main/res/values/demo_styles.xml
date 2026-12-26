@@ -1,5 +1,5 @@
 <resources>
-    <style name="DemoDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+    <style name="ActionDialogTheme" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="buttonBarPositiveButtonStyle">@style/Widget.Material3.Button</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.Material3.Button.TonalButton</item>
     </style>

@@ -1,0 +1,7 @@
+<resources>
+    <item name="release_ignore_checkbox" type="id" />
+    <string name="release_title">新しいバージョンがあります</string>
+    <string name="release_message">空時計を v%1$s から v%2$s に更新できます。</string>
+    <string name="release_open">最新のGitHub Releasesのページを開く</string>
+    <string name="release_ignore">以降表示しない（v%1$s のみ）</string>
+</resources>
