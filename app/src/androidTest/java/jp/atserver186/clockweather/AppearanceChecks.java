@@ -187,7 +187,7 @@ final class AppearanceChecks {
         }
     }
 
-    private static void frame(Instrumentation test, View decor) throws InterruptedException {
+    static void frame(Instrumentation test, View decor) throws InterruptedException {
         CountDownLatch ready = new CountDownLatch(1);
         test.runOnMainSync(() -> decor.postDelayed(() -> decor.postOnAnimation(ready::countDown), 320));
         require(ready.await(30, TimeUnit.SECONDS), "frame timeout");
@@ -196,7 +196,7 @@ final class AppearanceChecks {
 
     interface UiCheck { void run() throws Exception; }
 
-    private static void checkUi(Instrumentation test, UiCheck check) throws Throwable {
+    static void checkUi(Instrumentation test, UiCheck check) throws Throwable {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         test.runOnMainSync(() -> {
             try { check.run(); } catch (Throwable error) { failure.set(error); }
@@ -205,7 +205,10 @@ final class AppearanceChecks {
     }
 
     private static void saveScreen(Activity activity, String name) throws Exception {
-        View view = activity.getWindow().getDecorView();
+        saveView(activity, activity.getWindow().getDecorView(), name);
+    }
+
+    static void saveView(Activity activity, View view, String name) throws Exception {
         Bitmap image = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         try (FileOutputStream file = new FileOutputStream(new File(activity.getCacheDir(), "ui-" + name + ".png"))) {
             view.draw(new Canvas(image));

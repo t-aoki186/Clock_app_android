@@ -16,6 +16,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 public final class ClockInstrumentation extends Instrumentation {
     private boolean liveWeather;
+    private boolean liveReleases;
     private boolean captureUi;
     private String glyphSample;
     private boolean widgetHost;
@@ -23,6 +24,7 @@ public final class ClockInstrumentation extends Instrumentation {
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         liveWeather = arguments != null && "true".equals(arguments.getString("live_weather"));
+        liveReleases = arguments != null && "true".equals(arguments.getString("live_releases"));
         captureUi = arguments != null && "true".equals(arguments.getString("capture_ui"));
         widgetHost = arguments != null && "true".equals(arguments.getString("widget_host"));
         glyphSample = arguments == null ? null : arguments.getString("glyph_sample");
@@ -42,11 +44,16 @@ public final class ClockInstrumentation extends Instrumentation {
             WeatherTlsChecks.run();
             BackgroundChecks.run(this, context);
             SettingsChecks.run(context);
+            ReleaseChecks.run(context);
             verifyDashboard(context);
             WidgetChecks.run(this, context, captureUi);
             if (widgetHost) WidgetChecks.bind(this, context);
             if (liveWeather) verifyLiveWeather(context);
+            ReleaseVersion latest = liveReleases ? GitHubReleases.latest() : null;
+            if (liveReleases) require(latest != null, "live GitHub release");
             report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation, all demo scenes, four home widgets\n"
+                    + "PASS: release comparison, retry, suppression, both dialog themes and actions\n"
+                    + (liveReleases ? "PASS: live GitHub release v" + latest + "\n" : "")
                     + (widgetHost ? "PASS: four system-bound widget host views\n" : "")
                     + (liveWeather ? "PASS: live Open-Meteo forecast and geocoding HTTPS\n" : ""));
             finish(Activity.RESULT_OK, report);
@@ -117,6 +124,7 @@ public final class ClockInstrumentation extends Instrumentation {
                 }
             });
             if (failure.get() != null) throw failure.get();
+            ReleaseChecks.dialogs(this, activity, captureUi);
             verifyDemoPicker(activity);
         } finally {
             runOnMainSync(activity::finish);

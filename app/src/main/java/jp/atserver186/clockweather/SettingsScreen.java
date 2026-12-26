@@ -36,7 +36,7 @@ import java.util.TimeZone;
 
 public final class SettingsScreen {
     private static final int LOCATION_REQUEST = 7201;
-    private static final String REPOSITORY_FILES = "https://github.com/t-aoki186/Clock_app_android/blob/main/";
+    private static final String REPOSITORY_FILES = GitHubReleases.PROJECT + "/blob/main/";
 
     private final Activity activity;
     private final SettingsStore settings;
@@ -216,10 +216,7 @@ public final class SettingsScreen {
         list.addView(identity);
 
         LinearLayout info = section(list, 0);
-        String version = "";
-        try { version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName; }
-        catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
-        LinearLayout versionRow = ui.settingRow(string(R.string.app_version), version);
+        LinearLayout versionRow = ui.settingRow(string(R.string.app_version), ReleaseChecker.installedName(activity));
         prependIcon(versionRow, R.drawable.ic_material_sell);
         addRow(info, versionRow);
         action(info, R.drawable.ic_material_info, R.string.settings_attribution,
