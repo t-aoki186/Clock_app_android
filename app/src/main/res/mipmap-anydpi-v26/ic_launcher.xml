@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Match the PNG edges and keep both designs in the central 72 of 108 dp. -->
+    <background android:drawable="@color/launcher_sky" />
+    <foreground>
+        <inset android:drawable="@drawable/app_icon" android:inset="16.666667%" />
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@drawable/for_theme_icon" android:inset="16.666667%" />
+    </monochrome>
+</adaptive-icon>
