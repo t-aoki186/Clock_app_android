@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="saver_title">スクリーンセーバー</string>
-    <string name="saver_heading">スクリーンセーバー (DayDream)</string>
     <string name="saver_summary">ライブプレビュー・画面の向き・表示スタイル</string>
     <string name="saver_back">戻る</string>
     <string name="saver_live_preview">ライブプレビュー</string>

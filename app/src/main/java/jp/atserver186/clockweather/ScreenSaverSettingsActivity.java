@@ -69,7 +69,7 @@ public final class ScreenSaverSettingsActivity extends Activity {
         LinearLayout toolbar = ui.row();
         ui.inset(toolbar, 6, 0, 10, 0);
         toolbar.addView(ui.backButton(R.string.saver_back, ui.ink, this::finish), ui.dp(48), ui.dp(48));
-        TextView title = ui.text(getString(R.string.saver_heading), 18, ui.ink, true);
+        TextView title = ui.text(getString(R.string.saver_title), 18, ui.ink, true);
         toolbar.addView(title);
         editor.addView(toolbar);
 
@@ -78,7 +78,7 @@ public final class ScreenSaverSettingsActivity extends Activity {
         if (wide) {
             editor.addView(contents, new LinearLayout.LayoutParams(-1, 0, 1));
         } else {
-            TextView header = ui.text(getString(R.string.saver_heading), 20, ui.ink, true);
+            TextView header = ui.text(getString(R.string.saver_title), 20, ui.ink, true);
             ui.inset(header, 0, 24, 0, 24);
             ui.heading(header);
             contents.addView(header);
