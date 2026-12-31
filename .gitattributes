@@ -3,3 +3,4 @@
 *.bat text eol=crlf
 *.jar binary
 *.der binary
+/licenses/Apache-2.0.txt text eol=lf

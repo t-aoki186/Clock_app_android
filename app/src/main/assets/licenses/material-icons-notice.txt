@@ -47,3 +47,9 @@ Converted from the following official SVGs to Android VectorDrawable resources:
 https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/sell/default/24px.svg
 https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/privacy_tip/default/24px.svg
 https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsrounded/gavel/default/24px.svg
+
+The app launcher icon and themed icon are based on Google's Material Symbols.
+The original icons have been modified for use in this application.
+Original author: Google
+Source: https://github.com/google/material-design-icons
+License: Apache License 2.0 (see material-icons-apache-2.0.txt)
