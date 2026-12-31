@@ -46,12 +46,14 @@ public final class ClockInstrumentation extends Instrumentation {
             SettingsChecks.run(context);
             ReleaseChecks.run(context);
             verifyDashboard(context);
+            verifyScreenSaver(context);
             WidgetChecks.run(this, context, captureUi);
             if (widgetHost) WidgetChecks.bind(this, context);
             if (liveWeather) verifyLiveWeather(context);
             ReleaseVersion latest = liveReleases ? GitHubReleases.latest() : null;
             if (liveReleases) require(latest != null, "live GitHub release");
             report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation, all demo scenes, four home widgets\n"
+                    + "PASS: screen saver settings, live samples, both orientations and styles, full screen\n"
                     + "PASS: release comparison, retry, suppression, both dialog themes and actions\n"
                     + (liveReleases ? "PASS: live GitHub release v" + latest + "\n" : "")
                     + (widgetHost ? "PASS: four system-bound widget host views\n" : "")
@@ -128,6 +130,59 @@ public final class ClockInstrumentation extends Instrumentation {
             verifyDemoPicker(activity);
         } finally {
             runOnMainSync(activity::finish);
+        }
+    }
+
+    private void verifyScreenSaver(Context context) throws Exception {
+        SettingsStore settings = new SettingsStore(context);
+        boolean portrait = settings.saverPortrait();
+        boolean black = settings.saverBlack();
+        boolean originalBackground = settings.backgroundEnabled();
+        boolean originalSeconds = settings.showSeconds();
+        Activity activity = startActivitySync(new Intent(context, ScreenSaverSettingsActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try {
+            ScreenSaverView preview = activity.findViewById(R.id.saver_preview);
+            DashboardView.Panels panels = (DashboardView.Panels) preview.getChildAt(1);
+            View decor = activity.getWindow().getDecorView();
+            for (boolean vertical : new boolean[]{true, false}) {
+                runOnMainSync(() -> activity.findViewById(vertical ? R.id.saver_portrait : R.id.saver_landscape).performClick());
+                waitForIdleSync();
+                require(new SettingsStore(context).saverPortrait() == vertical, "screen saver orientation saved");
+                require((panels.clock.getTop() < panels.weather.getTop()
+                        && panels.clock.getBottom() <= panels.weather.getTop()) == vertical, "screen saver panel placement");
+                for (boolean dark : new boolean[]{true, false}) {
+                    runOnMainSync(() -> activity.findViewById(dark ? R.id.saver_black_style : R.id.saver_live_style).performClick());
+                    waitForIdleSync();
+                    require(settings.saverBlack() == dark, "screen saver style saved");
+                    require(preview.getChildAt(0).isShown() != dark && panels.clock.isShown()
+                            && panels.weather.isShown(), "pure black hides only the sky");
+                }
+            }
+            for (WeatherKind kind : WeatherKind.values()) {
+                String label = activity.getString(kind.labelRes());
+                runOnMainSync(() -> findButton(decor, label).performClick());
+                waitForIdleSync();
+                require(textVisible(panels.weather, label), "preview of " + label);
+            }
+            runOnMainSync(() -> findButton(decor, activity.getString(R.string.saver_night)).performClick());
+            waitForIdleSync();
+            require(textVisible(panels.weather, activity.getString(R.string.dashboard_demo)), "night preview");
+            runOnMainSync(preview::performClick);
+            waitForIdleSync();
+            require(!activity.findViewById(R.id.saver_black_style).isShown() && preview.isShown(), "expand preview");
+            runOnMainSync(activity::onBackPressed);
+            waitForIdleSync();
+            require(activity.findViewById(R.id.saver_black_style).isShown(), "return to editor");
+            runOnMainSync(() -> findButton(decor, activity.getString(R.string.saver_current)).performClick());
+            waitForIdleSync();
+            require(!textVisible(panels.weather, activity.getString(R.string.dashboard_demo)), "current weather restored");
+            require(originalBackground == settings.backgroundEnabled() && originalSeconds == settings.showSeconds(),
+                    "preview leaves main screen settings unchanged");
+        } finally {
+            runOnMainSync(activity::finish);
+            settings.setSaverPortrait(portrait);
+            settings.setSaverBlack(black);
         }
     }
 

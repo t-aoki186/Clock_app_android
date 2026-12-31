@@ -332,17 +332,7 @@ public final class MainActivity extends Activity {
         dashboard.clock.tick(now);
         if (lastDayMinute != now / 60000L) {
             lastDayMinute = now / 60000L;
-            if (forecast == null) {
-                String zone = region.zoneId;
-                if (zone == null) {
-                    int minutes = (int) Math.round(region.longitude * 4);
-                    zone = String.format(Locale.ROOT, "GMT%c%02d:%02d", minutes < 0 ? '-' : '+',
-                            Math.abs(minutes) / 60, Math.abs(minutes) % 60);
-                }
-                daylight = WeatherSnapshot.isLocalDay(zone, now);
-            } else {
-                daylight = forecast.isDay(now);
-            }
+            daylight = WeatherSnapshot.daylight(forecast, region, now);
             background.render(forecast == null ? WeatherKind.UNKNOWN : forecast.kind, daylight,
                     demo || settings.backgroundEnabled(), demo || settings.autoBackground(), settings.motionEnabled() && settings.animationsEnabled(),
                     settings.brightness(), dark);

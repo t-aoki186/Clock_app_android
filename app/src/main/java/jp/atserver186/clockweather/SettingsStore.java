@@ -156,6 +156,11 @@ public final class SettingsStore {
     public boolean burnIn() { return values.getBoolean("burn_in", false); }
     public void setBurnIn(boolean enabled) { put("burn_in", enabled); }
 
+    boolean saverPortrait() { return values.getBoolean("saver_portrait", false); }
+    void setSaverPortrait(boolean portrait) { put("saver_portrait", portrait); }
+    boolean saverBlack() { return values.getBoolean("saver_black", false); }
+    void setSaverBlack(boolean black) { put("saver_black", black); }
+
     private void put(String key, boolean enabled) {
         values.edit().putBoolean(key, enabled).apply();
     }

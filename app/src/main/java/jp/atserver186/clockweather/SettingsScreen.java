@@ -329,6 +329,8 @@ public final class SettingsScreen {
 
     private void addDisplay(LinearLayout list) {
         LinearLayout card = section(list, 0);
+        action(card, R.drawable.ic_material_preview, R.string.saver_title, string(R.string.saver_summary),
+                () -> activity.startActivity(new Intent(activity, ScreenSaverSettingsActivity.class)));
         toggle(card, R.drawable.ic_material_wb_sunny, R.string.settings_awake, R.string.settings_awake_hint, settings.keepAwake(), settings::setKeepAwake, false);
         toggle(card, R.drawable.ic_material_fullscreen, R.string.settings_full_screen, R.string.settings_full_screen_hint, settings.fullScreen(), settings::setFullScreen, false);
         toggle(card, R.drawable.ic_material_visibility, R.string.settings_status_bar, 0, !settings.hideStatus(), enabled -> settings.setHideStatus(!enabled), false);
