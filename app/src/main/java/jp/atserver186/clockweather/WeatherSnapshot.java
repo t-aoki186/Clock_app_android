@@ -69,6 +69,12 @@ public final class WeatherSnapshot {
         return (TimeZone) placeZone.clone();
     }
 
+    static boolean daylight(WeatherSnapshot forecast, Region region, long millis) {
+        if (forecast != null) return forecast.isDay(millis);
+        if (region.zoneId != null) return isLocalDay(region.zoneId, millis);
+        return isDayByHour(millis + Math.round(region.longitude * 4) * 60_000L);
+    }
+
     public static boolean isLocalDay(String zoneId, long millis) {
         TimeZone timeZone = fromId(zoneId);
         if (timeZone == null) timeZone = TimeZone.getDefault();

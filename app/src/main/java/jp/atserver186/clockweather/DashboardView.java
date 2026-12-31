@@ -21,7 +21,7 @@ final class DashboardView extends ScrollView {
     private final FrameLayout refresh;
     private final FrameLayout settings;
     private final LinearLayout toolbar;
-    private final Layout layout;
+    private final Panels layout;
     private final SettingsStore preferences;
     private Boolean light;
 
@@ -71,12 +71,9 @@ final class DashboardView extends ScrollView {
         addButton(demoIcon, R.string.dashboard_demo, openDemo)
                 .setBackground(DashboardStyle.button(context, 0xd4313c50, 0xffffffff, 24));
 
-        clock = new ClockPanel(context);
-        weather = new WeatherPanel(context);
-        layout = new Layout(context);
-        layout.addView(refreshIndicator);
-        layout.addView(clock);
-        layout.addView(weather);
+        layout = new Panels(context, refreshIndicator);
+        clock = layout.clock;
+        weather = layout.weather;
         addView(layout, new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     }
 
@@ -123,15 +120,12 @@ final class DashboardView extends ScrollView {
     void showColors(boolean lightSurface) {
         if (light != null && light == lightSurface) return;
         light = lightSurface;
-        int foreground = lightSurface ? 0xff182445 : 0xfff5f4fe;
-        int secondary = lightSurface ? 0xff3d4971 : 0xffdce4f9;
+        int foreground = layout.showColors(lightSurface);
         int fill = 0xd4313c50;
         refreshIcon.setColorFilter(0xffffffff);
         refresh.setBackground(DashboardStyle.button(getContext(), fill, foreground, 24));
         settingsIcon.setColorFilter(lightSurface ? 0xff242d58 : 0xff24284b);
         settings.setBackground(DashboardStyle.button(getContext(), lightSurface ? 0xffc8d2fc : 0xffdce4ff, foreground, 17));
-        clock.setColors(foreground, secondary, lightSurface ? foreground : DashboardStyle.SECONDS_COLOR);
-        weather.setColors(foreground, secondary);
     }
 
     void showRefreshing(boolean loading, boolean demo) {
@@ -143,50 +137,81 @@ final class DashboardView extends ScrollView {
     }
 
     void shift(int xDp, int yDp) {
-        float x = dp(xDp);
-        float y = dp(yDp);
-        if (!preferences.motionEnabled()) {
-            stopMotion();
-            clock.setTranslationX(x);
-            clock.setTranslationY(y);
-            weather.setTranslationX(x);
-            weather.setTranslationY(y);
-            return;
-        }
-        clock.animate().translationX(x).translationY(y).setDuration(650).start();
-        weather.animate().translationX(x).translationY(y).setDuration(650).start();
+        layout.shift(xDp, yDp, preferences.motionEnabled());
     }
 
     void stopMotion() {
-        clock.animate().cancel();
-        weather.animate().cancel();
+        layout.stopMotion();
     }
 
     private int dp(float value) { return DashboardStyle.dp(getContext(), value); }
 
-    private final class Layout extends ViewGroup {
+    /** Content shared by the interactive dashboard and the non-interactive dream. */
+    static final class Panels extends ViewGroup {
+        final ClockPanel clock;
+        final WeatherPanel weather;
+        private final View refreshIndicator;
+        boolean portrait;
         private boolean sideBySide;
         private int panelWidth;
         private int clockWidth;
         private int barWidth;
 
-        Layout(Context context) {
+        Panels(Context context) {
+            this(context, null);
+        }
+
+        Panels(Context context, View indicator) {
             super(context);
             setClipChildren(false);
+            refreshIndicator = indicator;
+            if (indicator != null) addView(indicator);
+            addView(clock = new ClockPanel(context));
+            addView(weather = new WeatherPanel(context));
         }
+
+        int showColors(boolean lightSurface) {
+            int foreground = lightSurface ? 0xff182445 : 0xfff5f4fe;
+            int secondary = lightSurface ? 0xff3d4971 : 0xffdce4f9;
+            clock.setColors(foreground, secondary, lightSurface ? foreground : DashboardStyle.SECONDS_COLOR);
+            weather.setColors(foreground, secondary);
+            return foreground;
+        }
+
+        void shift(int xDp, int yDp, boolean animate) {
+            float x = dp(xDp);
+            float y = dp(yDp);
+            if (!animate) {
+                stopMotion();
+                clock.setTranslationX(x);
+                clock.setTranslationY(y);
+                weather.setTranslationX(x);
+                weather.setTranslationY(y);
+                return;
+            }
+            clock.animate().translationX(x).translationY(y).setDuration(650).start();
+            weather.animate().translationX(x).translationY(y).setDuration(650).start();
+        }
+
+        void stopMotion() {
+            clock.animate().cancel();
+            weather.animate().cancel();
+        }
+
+        private int dp(float value) { return DashboardStyle.dp(getContext(), value); }
 
         @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             int width = MeasureSpec.getSize(widthMeasureSpec);
             int margin = Math.min(dp(32), Math.max(dp(12), width / 40));
             int available = Math.max(dp(100), width - 2 * margin);
-            sideBySide = width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
+            sideBySide = !portrait && width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
             barWidth = Math.min(available, dp(1072));
             panelWidth = sideBySide ? (int) (barWidth * 0.45f)
                     : Math.min(available, dp(495));
             clockWidth = sideBySide ? barWidth - panelWidth - dp(22) : Math.min(available, dp(570));
             clock.fit(clockWidth, sideBySide);
             int indicatorSize = MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY);
-            refreshIndicator.measure(indicatorSize, indicatorSize);
+            if (refreshIndicator != null) refreshIndicator.measure(indicatorSize, indicatorSize);
             measureAt(clock, clockWidth);
             measureAt(weather, panelWidth);
             int minimum = dp(sideBySide ? 32 : 64)
@@ -200,7 +225,7 @@ final class DashboardView extends ScrollView {
             int height = bottom - top;
             int outer = (width - barWidth) / 2;
             int barTop = dp(10);
-            place(refreshIndicator, width - outer - dp(48), barTop);
+            if (refreshIndicator != null) place(refreshIndicator, width - outer - dp(48), barTop);
             int contentTop = barTop;
             if (sideBySide) {
                 int center = (contentTop + height - dp(12)) / 2;
@@ -212,7 +237,7 @@ final class DashboardView extends ScrollView {
             } else {
                 int extra = height - contentTop - clock.getMeasuredHeight() - weather.getMeasuredHeight() - dp(65);
                 extra = Math.max(0, extra);
-                int clockTop = contentTop + dp(20) + (int) (extra * 0.43f);
+                int clockTop = contentTop + dp(20) + (int) (extra * (portrait ? 0.31f : 0.43f));
                 int panelTop = clockTop + clock.getMeasuredHeight() + dp(21) + (int) (extra * 0.39f);
                 place(clock, (width - clockWidth) / 2, clockTop);
                 place(weather, (width - panelWidth) / 2, panelTop);

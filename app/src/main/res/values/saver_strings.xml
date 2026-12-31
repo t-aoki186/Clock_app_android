@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saver_title">スクリーンセーバー</string>
+    <string name="saver_summary">ライブプレビュー・画面の向き・表示スタイル</string>
+    <string name="saver_back">戻る</string>
+    <string name="saver_live_preview">ライブプレビュー</string>
+    <string name="saver_expand">全画面で確認</string>
+    <string name="saver_current">現在の天気</string>
+    <string name="saver_night">夜</string>
+    <string name="saver_collapse">プレビューを閉じる</string>
+    <string name="saver_direction">画面の向き</string>
+    <string name="saver_landscape">横向き</string>
+    <string name="saver_portrait">縦向き</string>
+    <string name="saver_style">表示スタイル</string>
+    <string name="saver_live">ライブ天候（メイン画面連動）</string>
+    <string name="saver_black">ピュアブラック（背景なし）</string>
+    <string name="saver_enable">OS設定で有効化</string>
+    <string name="saver_enable_hint">端末のスクリーンセーバーで「空時計」を選択してください。</string>
+    <string name="saver_unavailable">この端末ではスクリーンセーバーの設定を開けません。</string>
+    <item name="saver_preview" type="id" />
+    <item name="saver_live_style" type="id" />
+    <item name="saver_black_style" type="id" />
+</resources>

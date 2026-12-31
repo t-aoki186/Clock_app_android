@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.button.MaterialButtonToggleGroup
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.MaterialButtonGroup.Connected"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:innerCornerSize="@xml/demo_period_inner_corner"
+    app:singleSelection="true"
+    app:selectionRequired="true">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/saver_landscape"
+        style="@style/DemoPeriodButton"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="@string/saver_landscape"
+        app:icon="@drawable/ic_material_stay_current_landscape" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/saver_portrait"
+        style="@style/DemoPeriodButton"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:text="@string/saver_portrait"
+        app:icon="@drawable/ic_material_stay_current_portrait" />
+</com.google.android.material.button.MaterialButtonToggleGroup>

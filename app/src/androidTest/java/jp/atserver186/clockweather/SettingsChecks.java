@@ -17,6 +17,12 @@ final class SettingsChecks {
 
         try {
             SettingsStore first = new SettingsStore(isolated);
+            expect(!first.saverPortrait() && !first.saverBlack(), "default landscape live dream");
+            first.setSaverPortrait(true);
+            first.setSaverBlack(true);
+            SettingsStore dream = new SettingsStore(isolated);
+            expect(dream.saverPortrait() && dream.saverBlack(), "saved dream style and orientation");
+            expect(dream.backgroundEnabled(), "pure black does not disable the dashboard background");
             boolean defaultFeedback = android.os.Build.VERSION.SDK_INT >= 29;
             expect(first.motionEnabled() == defaultFeedback && first.hapticsEnabled() == defaultFeedback, "feedback defaults");
             first.setMotionEnabled(!defaultFeedback);

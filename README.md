@@ -29,6 +29,7 @@ app/
     AndroidManifest.xml
     java/jp/atserver186/clockweather/
       MainActivity.java、Dashboard*.java       画面構成・ライフサイクル
+      ClockDreamService.java、ScreenSaver*.java  スクリーンセーバー・ライブプレビュー・設定
       GitHubReleases.java、Release*.java      正式版の取得・バージョン比較・更新通知
       ClockPanel.java、ClockFormats.java、ClockFont.java、FittedClockText.java  時計表示・書式・フォント
       FontEditor.java、SettingsPanes.java、SettingsCategory.java  フォント編集・設定ナビゲーション
@@ -80,7 +81,18 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 - Google Fonts 公式配布の Google Sans Flex を同梱しています。元の TTF の SHA-256 は `a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba` です。上記はファイルの `fvar` の値です。残りの軸は `opsz=18`、`ROND=0` を使用します。日本語の漢字や仮名など未収録の文字は Android のフォールバック書体で表示します。これらの字形は Google Sans Flex の調整対象外です。[Google Fonts](https://fonts.google.com/specimen/Google+Sans+Flex)・[書体とライセンス](https://github.com/googlefonts/googlesans-flex)
 - Android 8.0（API 26）以降では TextView の可変軸 API を使用します。API 21〜25 は全軸を初期値で固定した静的 TTF を読み込み、調整スライダーを無効にします。再生成には fontTools の `fonttools varLib.instancer google_sans_flex.ttf wght=400 slnt=0 wdth=100 opsz=18 ROND=0 -o google_sans_regular.ttf` を使用できます。通常の APK ビルドに Python は不要です。[Android の可変軸 API](https://developer.android.com/reference/android/widget/TextView#setFontVariationSettings(java.lang.String))
-- 起動時から単一 Activity に `sensorLandscape` を指定し、端末の自動回転設定にかかわらず左右の横向きを要求します。大画面端末の互換モード、マルチウィンドウ、メーカー設定などでは OS が向きやウィンドウ寸法を決めることがあります。端末の画像選択画面とブラウザの方向は各アプリが制御します。[Android の画面方向](https://developer.android.com/guide/topics/manifest/activity-element#screen)
+- メイン画面は `sensorLandscape` で左右の横向きを要求します。スクリーンセーバーの編集画面は縦横両対応です。大画面端末やマルチウィンドウでは OS が向きやウィンドウ寸法を決めることがあります。[Android の画面方向](https://developer.android.com/guide/topics/manifest/activity-element#screen)
+
+## スクリーンセーバー
+
+1. 時計画面を長押しし、「設定 → ディスプレイ → スクリーンセーバー」を開きます。
+2. 「横向き」「縦向き」と表示スタイルを選びます。設定は自動で保存されます。初期設定は横向き・ライブ天候です。
+3. 「全画面で確認」またはプレビューをタップして拡大します。再度タップするか、戻る操作で編集に戻ります。天気のチップで試した晴れ・雨・雪・夜などはプレビューだけに反映されます。「現在の天気」で通常表示に戻ります。
+4. 「OS設定で有効化」から Android のスクリーンセーバー一覧で「空時計」を選び、充電時などの開始条件を指定します。端末の設定から「空時計」のカスタマイズを開くこともできます。端末によってはこの設定が提供されていません。
+
+「ライブ天候」はメイン画面の背景設定（画像・明るさ・天気による切り替え・アニメーション）を使います。「ピュアブラック」は背景を黒一色にして、背景アニメーションを停止します。両方とも時計の書体・タイムゾーン・秒・日付、天気の地域・単位・更新間隔、焼き付き防止の設定を引き継ぎます。
+
+Android 標準の [DreamService](https://developer.android.com/reference/android/service/dreams/DreamService) で表示します。画面に触れると終了します。起動タイミングは OS が決めます。アプリの「画面を常に点灯」が有効で時計画面を表示中の場合など、端末が待機状態にならない間は自動で始まりません。
 
 ## 天気 API とデータの扱い
 
@@ -126,7 +138,7 @@ adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.
 adb shell am instrument -w jp.atserver186.clockweather.test/jp.atserver186.clockweather.ClockInstrumentation
 ```
 
-計装テストは14種類の背景、画像の優先順位・永続化・リセット、天気 JSON と地域別キャッシュ、設定、横画面指定、設定カテゴリ・書体編集の遷移、OSごとのフォント軸・極端な値での時計表示、デバッグ起動を確認します。時計の書式・夏時間・更新境界は JDK 単体でもテストできます。
+計装テストは14種類の背景、画像の優先順位・永続化・リセット、天気 JSON と地域別キャッシュ、設定、横画面指定、設定カテゴリ・書体編集の遷移、OSごとのフォント軸・極端な値での時計表示、デバッグ起動を確認します。スクリーンセーバーでは縦横と表示スタイルの組み合わせ、保存、サンプルの切り替え、全画面の開始・終了を確認します。OS との連携は端末のスクリーンセーバー設定で「空時計」を選び、プレビューまたは「今すぐ開始」で確認してください。時計の書式・夏時間・更新境界は JDK 単体でもテストできます。
 
 接続互換性を確認する場合は、同じ計装テストを `adb shell am instrument -w -e live_weather true jp.atserver186.clockweather.test/jp.atserver186.clockweather.ClockInstrumentation` で実行します。このオプションでは Open-Meteo の予報と地域検索の実際の HTTPS 応答も確認します。
 
