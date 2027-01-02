@@ -138,6 +138,7 @@ final class AppearanceChecks {
     static void verifyLive(Instrumentation test, Activity activity, boolean capture) throws Throwable {
         View decor = activity.getWindow().getDecorView();
         SettingsStore store = new SettingsStore(activity);
+        verifyRatios(test, activity, capture);
         int initial = store.fontValue(false, ClockFont.WIDTH);
         boolean adjustable = ClockFont.VARIABLE && !store.useBoldFont();
         int adjusted = initial == ClockFont.WIDTH.max ? ClockFont.WIDTH.min : ClockFont.WIDTH.max;
@@ -184,6 +185,59 @@ final class AppearanceChecks {
                 if (hadValue) store.setFontValue(false, ClockFont.WIDTH, initial);
                 else prefs.edit().remove(key).apply();
             }
+        }
+    }
+
+    private static void verifyRatios(Instrumentation test, Activity activity, boolean capture) throws Throwable {
+        View decor = activity.getWindow().getDecorView();
+        SettingsStore settings = new SettingsStore(activity);
+        int app = settings.clockPercent(PanelRatio.APP);
+        int widget = settings.clockPercent(PanelRatio.WIDGET);
+        try {
+            checkUi(test, () -> ((Slider) decor.findViewById(R.id.panel_ratio_slider)).setValue(35));
+            frame(test, decor);
+            checkUi(test, () -> {
+                PanelRatioPreview preview = decor.findViewById(R.id.panel_ratio_preview);
+                DashboardView.Panels panels = (DashboardView.Panels) preview.getChildAt(0);
+                require(settings.clockPercent(PanelRatio.APP) == 35 && settings.clockPercent(PanelRatio.WIDGET) == widget,
+                        "app ratio does not affect widget");
+                require(panels.clock.getWidth() < panels.weather.getWidth(), "app ratio in preview");
+                if (capture) saveScreen(activity, "ratio-app");
+                activity.onBackPressed();
+            });
+            frame(test, decor);
+            checkUi(test, () -> {
+                DashboardView dashboard = activity.findViewById(R.id.dashboard);
+                require(dashboard.isShown() && dashboard.clock.getWidth() < dashboard.weather.getWidth(),
+                        "app ratio applied to dashboard");
+                if (capture) saveScreen(activity, "ratio-dashboard");
+                dashboard.performLongClick();
+                match(decor, v -> activity.getString(R.string.dashboard_settings).contentEquals(
+                        String.valueOf(v.getContentDescription()))).performClick();
+                ancestorWithClick(label(decor, activity.getString(R.string.nav_widget))).performClick();
+                ((Slider) decor.findViewById(R.id.panel_ratio_slider)).setValue(65);
+            });
+            frame(test, decor);
+            checkUi(test, () -> {
+                View preview = decor.findViewById(R.id.panel_ratio_preview);
+                View clock = preview.findViewById(R.id.widget_clock_slot);
+                require(Math.abs(clock.getWidth() - ((View) clock.getParent()).getWidth() * .65f) <= 1,
+                        "combined widget ratio in preview");
+                require(settings.clockPercent(PanelRatio.WIDGET) == 65 && settings.clockPercent(PanelRatio.APP) == 35,
+                        "widget ratio independent of app");
+                if (capture) saveScreen(activity, "ratio-widget");
+                decor.findViewById(R.id.panel_ratio_reset).performClick();
+                require(settings.clockPercent(PanelRatio.WIDGET) == 55, "widget ratio reset");
+                ((Slider) decor.findViewById(R.id.panel_ratio_slider)).setValue(widget);
+                ancestorWithClick(label(decor, activity.getString(R.string.nav_appearance))).performClick();
+                Slider slider = decor.findViewById(R.id.panel_ratio_slider);
+                require(slider.getValue() == 35, "reopening appearance restores the slider");
+                slider.setValue(app);
+            });
+        } finally {
+            settings.setClockPercent(PanelRatio.APP, app);
+            settings.setClockPercent(PanelRatio.WIDGET, widget);
+            test.runOnMainSync(() -> ClockWidgets.refreshCombined(activity));
         }
     }
 

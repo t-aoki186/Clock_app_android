@@ -17,6 +17,15 @@ final class SettingsChecks {
 
         try {
             SettingsStore first = new SettingsStore(isolated);
+            for (PanelRatio target : PanelRatio.values()) {
+                expect(first.clockPercent(target) == 55, "initial " + target + " ratio");
+            }
+            first.setClockPercent(PanelRatio.APP, 39);
+            first.setClockPercent(PanelRatio.WIDGET, 105);
+            first.setClockPercent(PanelRatio.SAVER, 25);
+            SettingsStore restored = new SettingsStore(isolated);
+            expect(restored.clockPercent(PanelRatio.APP) == 40 && restored.clockPercent(PanelRatio.WIDGET) == 70
+                    && restored.clockPercent(PanelRatio.SAVER) == 30, "independent, bounded clock percentages");
             expect(!first.saverPortrait() && !first.saverBlack(), "default landscape live dream");
             first.setSaverPortrait(true);
             first.setSaverBlack(true);

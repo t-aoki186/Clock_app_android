@@ -53,6 +53,7 @@ public final class ClockInstrumentation extends Instrumentation {
             ReleaseVersion latest = liveReleases ? GitHubReleases.latest() : null;
             if (liveReleases) require(latest != null, "live GitHub release");
             report.putString("stream", "\nPASS: weather, backgrounds, settings, font rendering, landscape navigation, all demo scenes, four home widgets\n"
+                    + "PASS: panel ratios, settings previews, widget widths and vertical split\n"
                     + "PASS: screen saver settings, live samples, both orientations and styles, full screen\n"
                     + "PASS: release comparison, retry, suppression, both dialog themes and actions\n"
                     + (liveReleases ? "PASS: live GitHub release v" + latest + "\n" : "")
@@ -133,12 +134,14 @@ public final class ClockInstrumentation extends Instrumentation {
         }
     }
 
-    private void verifyScreenSaver(Context context) throws Exception {
+    private void verifyScreenSaver(Context context) throws Throwable {
         SettingsStore settings = new SettingsStore(context);
         boolean portrait = settings.saverPortrait();
         boolean black = settings.saverBlack();
         boolean originalBackground = settings.backgroundEnabled();
         boolean originalSeconds = settings.showSeconds();
+        int originalRatio = settings.clockPercent(PanelRatio.SAVER);
+        int originalApp = settings.clockPercent(PanelRatio.APP);
         Activity activity = startActivitySync(new Intent(context, ScreenSaverSettingsActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try {
@@ -151,6 +154,23 @@ public final class ClockInstrumentation extends Instrumentation {
                 require(new SettingsStore(context).saverPortrait() == vertical, "screen saver orientation saved");
                 require((panels.clock.getTop() < panels.weather.getTop()
                         && panels.clock.getBottom() <= panels.weather.getTop()) == vertical, "screen saver panel placement");
+                com.google.android.material.slider.Slider slider = activity.findViewById(R.id.panel_ratio_slider);
+                int[] center = new int[2];
+                for (int index = 0; index < 2; index++) {
+                    int value = index == 0 ? 30 : 70;
+                    runOnMainSync(() -> slider.setValue(value));
+                    waitForIdleSync();
+                    require(settings.clockPercent(PanelRatio.SAVER) == value
+                            && settings.clockPercent(PanelRatio.APP) == originalApp, "independent saver ratio");
+                    center[index] = vertical ? panels.clock.getTop() + panels.clock.getHeight() / 2
+                            : panels.clock.getLeft() + panels.clock.getWidth() / 2;
+                }
+                require(center[0] < center[1], "saver preview responds to split in both orientations");
+                if (captureUi) AppearanceChecks.checkUi(this, () -> AppearanceChecks.saveView(activity, decor,
+                        vertical ? "ratio-portrait" : "ratio-landscape"));
+                runOnMainSync(() -> activity.findViewById(R.id.panel_ratio_reset).performClick());
+                waitForIdleSync();
+                require(settings.clockPercent(PanelRatio.SAVER) == 55, "saver ratio reset");
                 for (boolean dark : new boolean[]{true, false}) {
                     runOnMainSync(() -> activity.findViewById(dark ? R.id.saver_black_style : R.id.saver_live_style).performClick());
                     waitForIdleSync();
@@ -183,6 +203,7 @@ public final class ClockInstrumentation extends Instrumentation {
             runOnMainSync(activity::finish);
             settings.setSaverPortrait(portrait);
             settings.setSaverBlack(black);
+            settings.setClockPercent(PanelRatio.SAVER, originalRatio);
         }
     }
 
