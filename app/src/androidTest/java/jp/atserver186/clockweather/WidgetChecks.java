@@ -40,6 +40,8 @@ final class WidgetChecks {
         boolean hadClock = prefs.contains("widget_clock_nunito_800"), oldClock = settings.widgetClockBlack();
         boolean hadAppBold = prefs.contains("nunito_black"), oldAppBold = settings.useBoldFont();
         boolean hadSeconds = prefs.contains("seconds"), oldSeconds = settings.showSeconds();
+        boolean hadSplit = prefs.contains(PanelRatio.WIDGET.key);
+        int oldSplit = settings.clockPercent(PanelRatio.WIDGET);
         try {
             settings.setUseBoldFont(true);
             settings.setWidgetExtraBold(false);
@@ -98,6 +100,24 @@ final class WidgetChecks {
                 throw new AssertionError("Launcher did not receive ticking clocks and weather: " + detail);
             }
 
+            // A settings change must resize already bound instances, including the ticking bitmap clock.
+            int split = oldSplit == 35 ? 65 : 35;
+            settings.setClockPercent(PanelRatio.WIDGET, split);
+            test.runOnMainSync(() -> ClockWidgets.refreshCombined(context));
+            deadline = SystemClock.elapsedRealtime() + 10000;
+            do {
+                test.runOnMainSync(() -> {
+                    View clockSlot = views[2].findViewById(R.id.widget_clock_slot);
+                    View weatherSlot = views[2].findViewById(R.id.widget_weather_image);
+                    ready[0] = clockSlot != null && weatherSlot != null
+                            && ((android.widget.LinearLayout.LayoutParams) clockSlot.getLayoutParams()).weight == split
+                            && ((android.widget.LinearLayout.LayoutParams) weatherSlot.getLayoutParams()).weight == 100 - split;
+                });
+                if (ready[0]) break;
+                SystemClock.sleep(100);
+            } while (SystemClock.elapsedRealtime() < deadline);
+            if (!ready[0]) throw new AssertionError("Bound combined widget did not resize");
+
             // Switch the widget preference while the dashboard remains set to Black.
             settings.setWidgetClockBlack(false);
             settings.setWidgetExtraBold(true);
@@ -120,6 +140,7 @@ final class WidgetChecks {
             host.stopListening();
             host.deleteHost();
             android.content.SharedPreferences.Editor restore = prefs.edit();
+            if (hadSplit) restore.putInt(PanelRatio.WIDGET.key, oldSplit); else restore.remove(PanelRatio.WIDGET.key);
             if (hadFont) restore.putBoolean("widget_nunito_800", oldFont); else restore.remove("widget_nunito_800");
             if (hadClock) restore.putBoolean("widget_clock_nunito_800", oldClock); else restore.remove("widget_clock_nunito_800");
             if (hadAppBold) restore.putBoolean("nunito_black", oldAppBold); else restore.remove("nunito_black");
@@ -200,6 +221,7 @@ final class WidgetChecks {
             ClockFont.temperature(temperature, settings, false);
             if (!clock.getTypeface().equals(temperature.getTypeface())) throw new AssertionError("Independent widget font");
             settings.setZoneId("Asia/Tokyo");
+            checkSplits(context, settings);
             for (boolean black : new boolean[]{false, true}) {
                 settings.setWidgetClockBlack(black);
                 for (boolean combined : new boolean[]{false, true}) {
@@ -213,6 +235,27 @@ final class WidgetChecks {
                 }
             }
         } finally { prefs.edit().clear().commit(); }
+    }
+
+    private static void checkSplits(Context context, SettingsStore settings) {
+        WeatherSnapshot weather = WeatherSnapshot.mock(WeatherKind.CLEAR, true, "Asia/Tokyo", 0);
+        for (int percent = 30; percent <= 70; percent += 5) {
+            settings.setClockPercent(PanelRatio.WIDGET, percent);
+            View root = ClockWidgets.render(context, ClockWidgets.Combined.class, settings,
+                    Region.DEFAULT, weather, 310, 135).apply(context, new FrameLayout(context));
+            for (int width : new int[]{621, 982}) {
+                root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(340, View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, width, 340);
+                View clock = root.findViewById(R.id.widget_clock_slot);
+                View image = root.findViewById(R.id.widget_weather_image);
+                if (Math.abs(clock.getWidth() - width * percent / 100f) > 1
+                        || clock.getWidth() + image.getWidth() != width) {
+                    throw new AssertionError("Combined widget split at " + percent + "%, width " + width);
+                }
+            }
+        }
+        settings.setClockPercent(PanelRatio.WIDGET, PanelRatio.DEFAULT);
     }
 
     private static void checkSeconds(Context context, SettingsStore settings, boolean combined, boolean capture)

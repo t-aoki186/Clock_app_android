@@ -64,6 +64,24 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         LegacyWidgetClock.schedule(context);
     }
 
+    static void refreshCombined(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(new ComponentName(context, Combined.class));
+        if (ids.length > 0) update(context, manager, Combined.class, ids);
+    }
+
+    // RemoteViews cannot change layout_weight. XML weights still track the launcher's actual
+    // width after rotation or resizing, even on API 21 where the host only reports size ranges.
+    private static final int[] SPLITS = {
+            R.layout.widget_dashboard_30, R.layout.widget_dashboard_35, R.layout.widget_dashboard_40,
+            R.layout.widget_dashboard_45, R.layout.widget_dashboard_50, R.layout.widget_dashboard,
+            R.layout.widget_dashboard_60, R.layout.widget_dashboard_65, R.layout.widget_dashboard_70
+    };
+
+    static int dashboardLayout(int clockPercent) {
+        return SPLITS[(clockPercent - PanelRatio.MIN) / PanelRatio.STEP];
+    }
+
     static void update(Context context, AppWidgetManager manager, Class<?> type, int[] ids) {
         SettingsStore settings = new SettingsStore(context);
         Region region = settings.region();
@@ -82,12 +100,12 @@ public abstract class ClockWidgets extends AppWidgetProvider {
 
     static RemoteViews render(Context context, Class<?> type, SettingsStore settings, Region region,
                               WeatherSnapshot data, int width, int height) {
-        RemoteViews views = new RemoteViews(context.getPackageName(),
-                type == Shape.class ? R.layout.widget_shape : R.layout.widget_dashboard);
+        RemoteViews views;
         boolean day = data != null ? data.isDay(System.currentTimeMillis())
                 : WeatherSnapshot.isLocalDay(region.zoneId == null ? settings.clockZone().getID() : region.zoneId,
                         System.currentTimeMillis());
         if (type == Shape.class) {
+            views = new RemoteViews(context.getPackageName(), R.layout.widget_shape);
             int ink = day ? 0xff003544 : 0xffedf0ff;
             views.setImageViewBitmap(R.id.widget_shape_background, shapeBackground(day));
             views.setImageViewResource(R.id.widget_symbol, WeatherPanel.iconFor(data == null ? WeatherKind.UNKNOWN : data.kind, day));
@@ -106,17 +124,28 @@ public abstract class ClockWidgets extends AppWidgetProvider {
             WidgetText.set(views, R.id.widget_credit, context, context.getString(R.string.dashboard_weather_source),
                     11, width * .85f, ink, settings, WidgetText.Role.WEATHER);
         } else {
-            if (type != Weather.class) {
-                views.removeAllViews(R.id.widget_clock_slot);
-                views.addView(R.id.widget_clock_slot, clock(context, settings,
-                        type == Combined.class ? width * .55f : width, height));
-            } else views.setViewVisibility(R.id.widget_clock_slot, View.GONE);
-            if (type != Clock.class) drawWeather(context, views, settings, region, data, day);
-            else views.setViewVisibility(R.id.widget_weather_image, View.GONE);
+            WeatherImage weather = type == Clock.class ? null : drawWeather(context, settings, region, data, day);
+            views = dashboard(context, type, settings, weather, width, height);
         }
         Intent open = new Intent(context, WidgetLaunchActivity.class);
         int flags = android.os.Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
         views.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(context, 0, open, flags));
+        return views;
+    }
+
+    static RemoteViews dashboard(Context context, Class<?> type, SettingsStore settings, WeatherImage weather,
+                                 int width, int height) {
+        int percent = type == Combined.class ? settings.clockPercent(PanelRatio.WIDGET) : PanelRatio.DEFAULT;
+        RemoteViews views = new RemoteViews(context.getPackageName(), dashboardLayout(percent));
+        if (type != Weather.class) {
+            views.removeAllViews(R.id.widget_clock_slot);
+            views.addView(R.id.widget_clock_slot, clock(context, settings,
+                    type == Combined.class ? width * percent / 100f : width, height));
+        } else views.setViewVisibility(R.id.widget_clock_slot, View.GONE);
+        if (weather != null) {
+            views.setImageViewBitmap(R.id.widget_weather_image, weather.bitmap);
+            views.setContentDescription(R.id.widget_weather_image, weather.description);
+        } else views.setViewVisibility(R.id.widget_weather_image, View.GONE);
         return views;
     }
 
@@ -187,7 +216,17 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         face.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP, size);
     }
 
-    private static void drawWeather(Context context, RemoteViews views, SettingsStore settings, Region region,
+    static final class WeatherImage {
+        final Bitmap bitmap;
+        final String description;
+
+        WeatherImage(Bitmap bitmap, String description) {
+            this.bitmap = bitmap;
+            this.description = description;
+        }
+    }
+
+    static WeatherImage drawWeather(Context context, SettingsStore settings, Region region,
                                     WeatherSnapshot data, boolean day) {
         // A launcher cannot inflate WeatherPanel. Draw the same panel on transparent pixels,
         // at a bounded resolution independent of the launcher's density and Binder limit.
@@ -197,7 +236,7 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         WeatherPanel panel = new WeatherPanel(themed);
         panel.applyFonts(settings, true);
         panel.setColors(0xfff5f4fe, 0xffdce4f9);
-        panel.update(region, data, false, false, settings.fahrenheit(), day, false);
+        panel.update(region, data, false, false, settings.fahrenheit(), day, data != null && data.isSample());
         panel.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         panel.layout(0, 0, 320, panel.getMeasuredHeight());
@@ -207,10 +246,9 @@ public abstract class ClockWidgets extends AppWidgetProvider {
         Canvas canvas = new Canvas(bitmap);
         canvas.scale(scale, scale);
         panel.draw(canvas);
-        views.setImageViewBitmap(R.id.widget_weather_image, bitmap);
         StringBuilder description = new StringBuilder();
         collectLabels(panel, description);
-        views.setContentDescription(R.id.widget_weather_image, description.toString().trim());
+        return new WeatherImage(bitmap, description.toString().trim());
     }
 
     private static void collectLabels(View view, StringBuilder result) {

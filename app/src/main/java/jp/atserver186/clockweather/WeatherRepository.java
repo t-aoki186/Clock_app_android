@@ -131,6 +131,10 @@ public final class WeatherRepository {
         scheduleForecast();
     }
 
+    WeatherSnapshot current() {
+        return mock != null ? mock : live;
+    }
+
     private void publish() {
         if (listener == null || disposed) return;
         if (mock != null) {

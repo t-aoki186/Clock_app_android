@@ -132,14 +132,15 @@ public final class LegacyWidgetClock extends BroadcastReceiver {
                 continue;
             }
             boolean combined = provider == ClockWidgets.Combined.class;
+            int percent = combined ? settings.clockPercent(PanelRatio.WIDGET) : PanelRatio.DEFAULT;
             for (int id : widgets) {
                 Bundle size = manager.getAppWidgetOptions(id);
                 int width = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0);
                 int height = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
                 if (width <= 0) width = combined ? 290 : 150;
                 if (height <= 0) height = combined ? 115 : 78;
-                RemoteViews delta = new RemoteViews(context.getPackageName(), R.layout.widget_dashboard);
-                draw(delta, context, settings, combined ? width * .55f : width, height, now, secondsOnly);
+                RemoteViews delta = new RemoteViews(context.getPackageName(), ClockWidgets.dashboardLayout(percent));
+                draw(delta, context, settings, combined ? width * percent / 100f : width, height, now, secondsOnly);
                 manager.partiallyUpdateAppWidget(id, delta);
             }
         }

@@ -292,6 +292,7 @@ public final class MainActivity extends Activity {
     }
 
     private void applySettings() {
+        dashboard.setClockPercent(settings.clockPercent(PanelRatio.APP));
         dashboard.setHapticFeedbackEnabled(settings.hapticsEnabled());
         Region selected = settings.region();
         region = selected;

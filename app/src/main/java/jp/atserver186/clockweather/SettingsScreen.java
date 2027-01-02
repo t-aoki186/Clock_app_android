@@ -166,6 +166,7 @@ public final class SettingsScreen {
                 case APPEARANCE: addAppearance(list); addBackground(list); break;
                 case DISPLAY: addDisplay(list); break;
                 case WIDGET:
+                    PanelRatioPreview widgetPreview = addRatio(list, PanelRatio.WIDGET);
                     LinearLayout widgetFonts = section(list, 0);
                     action(widgetFonts, R.drawable.ic_material_open_app, R.string.widget_app,
                             WidgetLaunchActivity.label(activity, settings.widgetApp()), this::chooseWidgetApp);
@@ -173,12 +174,14 @@ public final class SettingsScreen {
                             R.string.widget_clock_nunito, R.string.widget_clock_nunito_hint,
                             settings.widgetClockBlack(), enabled -> {
                                 settings.setWidgetClockBlack(enabled);
+                                widgetPreview.refresh();
                                 ClockWidgets.refreshAll(activity);
                             });
                     toggle(widgetFonts, R.drawable.ic_material_text_fields,
                             R.string.widget_nunito_800, R.string.widget_nunito_hint,
                             settings.widgetExtraBold(), enabled -> {
                                 settings.setWidgetExtraBold(enabled);
+                                widgetPreview.refresh();
                                 ClockWidgets.refreshAll(activity);
                             });
                     if (Build.VERSION.SDK_INT >= 31) {
@@ -309,7 +312,17 @@ public final class SettingsScreen {
         return controls;
     }
 
+    private PanelRatioPreview addRatio(LinearLayout list, PanelRatio target) {
+        PanelRatioPreview preview = new PanelRatioPreview(activity, settings, target, weather.current());
+        PanelRatioEditor editor = new PanelRatioEditor(ui, target, preview, preview::applyRatio);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.bottomMargin = ui.dp(12);
+        list.addView(editor, params);
+        return preview;
+    }
+
     private void addAppearance(LinearLayout list) {
+        addRatio(list, PanelRatio.APP);
         LinearLayout card = section(list, 0);
         toggle(card, R.drawable.ic_material_animation, R.string.motion_setting, R.string.motion_hint,
                 settings.motionEnabled(), settings::setMotionEnabled, true);

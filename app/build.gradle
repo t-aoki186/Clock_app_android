@@ -11,8 +11,8 @@ android {
         applicationId = 'jp.atserver186.clockweather'
         minSdk = 21
         targetSdk = 35
-        versionCode = 12
-        versionName = '1.5.1'
+        versionCode = 13
+        versionName = '1.6.0'
         testInstrumentationRunner = 'jp.atserver186.clockweather.ClockInstrumentation'
     }
 

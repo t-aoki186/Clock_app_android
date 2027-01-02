@@ -91,7 +91,8 @@ public final class ScreenSaverSettingsActivity extends Activity {
 
         LinearLayout card = previewCard();
         LinearLayout controls = ui.column();
-        controls.addView(styles());
+        controls.addView(new PanelRatioEditor(ui, PanelRatio.SAVER, null, preview::applyRatio));
+        controls.addView(styles(), separated());
         controls.addView(orientation(), separated());
         TextView hint = ui.text(getString(R.string.saver_enable_hint), 13, ui.muted, false);
         ui.inset(hint, 10, 12, 10, 4);

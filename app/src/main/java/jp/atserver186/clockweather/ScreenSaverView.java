@@ -148,7 +148,12 @@ final class ScreenSaverView extends ViewGroup {
         panels.clock.configure(settings.clockZone(), settings.use24Hour(), settings.showSeconds(), settings.showDate());
     }
 
+    void applyRatio() {
+        panels.setClockPercent(settings.clockPercent(PanelRatio.SAVER));
+    }
+
     void applyStyle() {
+        applyRatio();
         panels.portrait = settings.saverPortrait();
         black = settings.saverBlack();
         updateColors();
