@@ -53,6 +53,8 @@ public final class WeatherSnapshot {
         }
     }
 
+    boolean isSample() { return mockDay != null; }
+
     public boolean isDay(long millis) {
         if (mockDay != null) return mockDay;
         long localMillis = millis + placeZone.getOffset(millis);

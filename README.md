@@ -83,6 +83,18 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 - Android 8.0（API 26）以降では TextView の可変軸 API を使用します。API 21〜25 は全軸を初期値で固定した静的 TTF を読み込み、調整スライダーを無効にします。再生成には fontTools の `fonttools varLib.instancer google_sans_flex.ttf wght=400 slnt=0 wdth=100 opsz=18 ROND=0 -o google_sans_regular.ttf` を使用できます。通常の APK ビルドに Python は不要です。[Android の可変軸 API](https://developer.android.com/reference/android/widget/TextView#setFontVariationSettings(java.lang.String))
 - メイン画面は `sensorLandscape` で左右の横向きを要求します。スクリーンセーバーの編集画面は縦横両対応です。大画面端末やマルチウィンドウでは OS が向きやウィンドウ寸法を決めることがあります。[Android の画面方向](https://developer.android.com/guide/topics/manifest/activity-element#screen)
 
+## 時計と天気の表示比率
+
+時計の領域を 30〜70％の範囲で 5％ずつ変更できます。天気には残りの領域が割り当てられます。初期値は時計 55％、天気 45％です。各画面の設定は個別に保存され、右上のリセットボタンはその画面だけを初期値に戻します。
+
+| 対象 | 設定場所 | プレビューと反映先 |
+| --- | --- | --- |
+| アプリ | 設定 → 外観設定 | 時計画面の左右の配分。狭い画面などで上下に並ぶ場合は高さの配分 |
+| ウィジェット | 設定 → ウィジェット | 「時計と天気」の表示例。配置済みのすべての「時計と天気」に反映し、単体・シェイプは変更しません |
+| スクリーンセーバー | 設定 → ディスプレイ → スクリーンセーバー | 横向きでは左右、縦向きでは上下の配分。ライブプレビュー・全画面表示・実際のスクリーンセーバーで共通 |
+
+スライダーを動かすとプレビューが変わります。比率は余白を除いた領域に対する値です。アプリとウィジェットのプレビューは取得済みの天気を使い、未取得の場合は晴れのサンプルを表示します。ウィジェットの実際の文字サイズは配置先の寸法に合わせて変わります。
+
 ## スクリーンセーバー
 
 1. 時計画面を長押しし、「設定 → ディスプレイ → スクリーンセーバー」を開きます。

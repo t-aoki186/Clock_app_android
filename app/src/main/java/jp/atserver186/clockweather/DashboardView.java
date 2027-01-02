@@ -140,6 +140,10 @@ final class DashboardView extends ScrollView {
         layout.shift(xDp, yDp, preferences.motionEnabled());
     }
 
+    void setClockPercent(int percent) {
+        layout.setClockPercent(percent);
+    }
+
     void stopMotion() {
         layout.stopMotion();
     }
@@ -153,6 +157,7 @@ final class DashboardView extends ScrollView {
         private final View refreshIndicator;
         boolean portrait;
         private boolean sideBySide;
+        private int clockPercent = PanelRatio.DEFAULT;
         private int panelWidth;
         private int clockWidth;
         private int barWidth;
@@ -168,6 +173,12 @@ final class DashboardView extends ScrollView {
             if (indicator != null) addView(indicator);
             addView(clock = new ClockPanel(context));
             addView(weather = new WeatherPanel(context));
+        }
+
+        void setClockPercent(int percent) {
+            if (clockPercent == percent) return;
+            clockPercent = percent;
+            requestLayout();
         }
 
         int showColors(boolean lightSurface) {
@@ -206,18 +217,36 @@ final class DashboardView extends ScrollView {
             int available = Math.max(dp(100), width - 2 * margin);
             sideBySide = !portrait && width >= dp(565) && getResources().getConfiguration().fontScale <= 1.42f;
             barWidth = Math.min(available, dp(1072));
-            panelWidth = sideBySide ? (int) (barWidth * 0.45f)
-                    : Math.min(available, dp(495));
-            clockWidth = sideBySide ? barWidth - panelWidth - dp(22) : Math.min(available, dp(570));
+            // Only the two usable areas count towards the split, never the outer margins or gutter.
+            int usable = barWidth - dp(22);
+            clockWidth = sideBySide ? Math.round(usable * clockPercent / 100f) : Math.min(available, dp(570));
+            panelWidth = sideBySide ? usable - clockWidth : Math.min(available, dp(495));
             clock.fit(clockWidth, sideBySide);
             int indicatorSize = MeasureSpec.makeMeasureSpec(dp(48), MeasureSpec.EXACTLY);
             if (refreshIndicator != null) refreshIndicator.measure(indicatorSize, indicatorSize);
             measureAt(clock, clockWidth);
-            measureAt(weather, panelWidth);
+            // Preserve a readable layout for the metrics even on a narrow weather side.
+            int weatherWidth = Math.max(panelWidth, dp(248 * getResources().getConfiguration().fontScale));
+            measureAt(weather, weatherWidth);
+            float weatherScale = (float) panelWidth / weatherWidth;
             int minimum = dp(sideBySide ? 32 : 64)
-                    + (sideBySide ? Math.max(clock.getMeasuredHeight(), weather.getMeasuredHeight())
-                    : clock.getMeasuredHeight() + weather.getMeasuredHeight());
+                    + (sideBySide ? Math.max(clock.getMeasuredHeight(), Math.round(weather.getMeasuredHeight() * weatherScale))
+                    : clock.getMeasuredHeight() + Math.round(weather.getMeasuredHeight() * weatherScale));
             setMeasuredDimension(width, resolveSize(minimum, heightMeasureSpec));
+            float clockScale = 1f;
+            if (!sideBySide) {
+                int space = Math.max(1, getMeasuredHeight() - dp(64));
+                int clockSpace = Math.round(space * clockPercent / 100f);
+                clockScale = Math.min(1f, (float) clockSpace / clock.getMeasuredHeight());
+                weatherScale = Math.min(weatherScale, (float) (space - clockSpace) / weather.getMeasuredHeight());
+            }
+            scale(clock, clockScale);
+            scale(weather, weatherScale);
+        }
+
+        private static void scale(View view, float value) {
+            view.setScaleX(value);
+            view.setScaleY(value);
         }
 
         @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
@@ -233,14 +262,14 @@ final class DashboardView extends ScrollView {
                 int clockLeft = rtl ? outer + panelWidth + dp(22) : outer;
                 int panelLeft = rtl ? outer : outer + clockWidth + dp(22);
                 place(clock, clockLeft, center - clock.getMeasuredHeight() / 2);
-                place(weather, panelLeft, center - weather.getMeasuredHeight() / 2);
+                place(weather, panelLeft + (panelWidth - weather.getMeasuredWidth()) / 2,
+                        center - weather.getMeasuredHeight() / 2);
             } else {
-                int extra = height - contentTop - clock.getMeasuredHeight() - weather.getMeasuredHeight() - dp(65);
-                extra = Math.max(0, extra);
-                int clockTop = contentTop + dp(20) + (int) (extra * (portrait ? 0.31f : 0.43f));
-                int panelTop = clockTop + clock.getMeasuredHeight() + dp(21) + (int) (extra * 0.39f);
-                place(clock, (width - clockWidth) / 2, clockTop);
-                place(weather, (width - panelWidth) / 2, panelTop);
+                int space = Math.max(1, height - dp(64));
+                int clockSpace = Math.round(space * clockPercent / 100f);
+                place(clock, (width - clockWidth) / 2, dp(22) + (clockSpace - clock.getMeasuredHeight()) / 2);
+                place(weather, (width - weather.getMeasuredWidth()) / 2, dp(42) + clockSpace
+                        + (space - clockSpace - weather.getMeasuredHeight()) / 2);
             }
         }
 

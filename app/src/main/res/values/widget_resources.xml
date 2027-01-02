@@ -8,7 +8,17 @@
     <string name="widget_alarm_unavailable">この端末ではアラームの設定画面を開けません。</string>
     <item name="temperature_font" type="id" />
     <string name="nav_widget">ウィジェット</string>
-    <string name="nav_widget_hint">ホーム画面の文字設定</string>
+    <string name="nav_widget_hint">表示比率・文字・起動先</string>
+    <style name="WidgetDashboard">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+    <style name="WidgetSlot">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+    </style>
     <string name="widget_clock_nunito">時計に Nunito Black を使う</string>
     <string name="widget_clock_nunito_hint">「時計」と「時計と天気」の時刻・日付を太さ900で表示します。</string>
     <string name="widget_nunito_800">天気に Nunito ExtraBold を使う</string>

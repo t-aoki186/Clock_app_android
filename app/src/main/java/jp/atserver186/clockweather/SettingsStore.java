@@ -45,6 +45,14 @@ public final class SettingsStore {
     public boolean showSeconds() { return values.getBoolean("seconds", false); }
     public void setShowSeconds(boolean enabled) { put("seconds", enabled); }
     public boolean showDate() { return values.getBoolean("date", true); }
+    int clockPercent(PanelRatio target) {
+        return PanelRatio.normalize(values.getInt(target.key, PanelRatio.DEFAULT));
+    }
+
+    void setClockPercent(PanelRatio target, int percent) {
+        values.edit().putInt(target.key, PanelRatio.normalize(percent)).apply();
+    }
+
     boolean useBoldFont() { return values.getBoolean("nunito_black", false); }
     String widgetApp() { return values.getString("widget_app", ""); }
     void setWidgetApp(String packageName) { values.edit().putString("widget_app", packageName).apply(); }

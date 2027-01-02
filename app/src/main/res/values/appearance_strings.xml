@@ -5,7 +5,16 @@
     <string name="nav_weather">天気設定</string>
     <string name="nav_weather_hint">地域・更新間隔・温度単位</string>
     <string name="nav_appearance">外観設定</string>
-    <string name="nav_appearance_hint">配色・フォント・背景</string>
+    <string name="nav_appearance_hint">表示比率・書体・背景</string>
+    <string name="panel_ratio_title">時計と天気の表示比率</string>
+    <string name="panel_ratio_widget">「時計と天気」の表示比率</string>
+    <string name="panel_ratio_clock">時計 %1$d%%</string>
+    <string name="panel_ratio_weather">天気 %1$d%%</string>
+    <string name="panel_ratio_reset">表示比率を初期値に戻す</string>
+    <string name="panel_ratio_preview">表示比率のプレビュー</string>
+    <item type="id" name="panel_ratio_slider" />
+    <item type="id" name="panel_ratio_preview" />
+    <item type="id" name="panel_ratio_reset" />
     <string name="nav_display">ディスプレイ</string>
     <string name="nav_display_hint">画面点灯・システムバー</string>
     <string name="nav_about">アプリ情報</string>

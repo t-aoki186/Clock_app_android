@@ -1,0 +1,6 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetDashboard">
+    <FrameLayout android:id="@+id/widget_clock_slot" style="@style/WidgetSlot" android:layout_weight="30" />
+    <ImageView android:id="@+id/widget_weather_image" style="@style/WidgetSlot" android:layout_weight="70"
+        android:scaleType="fitCenter" android:contentDescription="@string/widget_weather" />
+</LinearLayout>
